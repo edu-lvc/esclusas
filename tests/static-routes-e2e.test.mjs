@@ -1753,6 +1753,20 @@ test('the built site serves every static route without JavaScript, under a stric
       );
     });
 
+    await t.test('the header stays on one row at every width, from a small phone to a desktop', async () => {
+      const uiContext = await browser.newContext();
+      const ui = await uiContext.newPage();
+      await open(ui, '/');
+      const wrapped = [];
+      for (let width = 320; width <= 1280; width += 20) {
+        await ui.setViewportSize({ width, height: 800 });
+        const [brand, toggle] = await Promise.all(['.brand', '.theme-toggle'].map((selector) => ui.locator('.site-header').locator(selector).boundingBox()));
+        if (toggle.y >= brand.y + brand.height || brand.y >= toggle.y + toggle.height) wrapped.push(width);
+      }
+      assert.deepEqual(wrapped, [], 'The brand and the last control of the header must share a row');
+      await uiContext.close();
+    });
+
     await t.test('risk colors run from red through orange and yellow to blue, everywhere and in both themes', async () => {
       const HUES = { critico: [340, 359], alto: [18, 38], medio: [40, 58], bajo: [195, 225] };
       const SELECTORS = [
