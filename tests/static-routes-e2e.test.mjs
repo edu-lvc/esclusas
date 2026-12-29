@@ -757,7 +757,7 @@ test('the built site serves every static route without JavaScript, under a stric
         assert.equal(await meta('meta[name="color-scheme"]'), 'light dark', route);
         assert.equal(await meta('meta[name="text-scale"]'), 'scale', route);
         assert.equal(await meta('link[rel="alternate"][type="application/rss+xml"]', 'href'), '/rss.xml', route);
-        assert.deepEqual(sorted(await hrefsOf(page.locator('head link[rel="icon"]'))), ['/favicon.ico', '/favicon.svg'], route);
+        assert.deepEqual(sorted(await hrefsOf(page.locator('head link[rel="icon"]'))), ['/favicon.ico?v=2', '/favicon.svg?v=2'], route);
         assert.equal(await page.locator('head meta[name="robots"]').count(), 0, `${route}: a public page must stay indexable`);
 
         // Links.
@@ -780,7 +780,7 @@ test('the built site serves every static route without JavaScript, under a stric
 
       // Every route is reachable by links from the home page, and nothing else is.
       assert.deepEqual(sorted(rendered), sorted(oracle.routes));
-      for (const file of [...DATA_FILES, '/favicon.ico', '/favicon.svg', ...stylesheets]) {
+      for (const file of [...DATA_FILES, '/favicon.ico?v=2', '/favicon.svg?v=2', ...stylesheets]) {
         assert.ok(linked.has(file), `Expected a link to ${file}`);
       }
       assert.ok(externalLinks > 0, 'Expected the crawl to meet the external source links and leave them alone');
