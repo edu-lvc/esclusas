@@ -25,6 +25,7 @@ export const ROUTES = {
   declaration: '/declaracion/',
   criteria: '/criterios/',
   openData: '/datos/',
+  entityGuide: '/para-entidades/',
   guide: '/que-hacer/',
   sectors: '/sectores/',
   jsonExport: '/datos/incidentes.json',

@@ -1,0 +1,122 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ROUTES } from '../lib/routes';
+
+const DECREE_URL = 'https://gacetas.procuraduria-admon.gob.pa/29296-A_56425.pdf';
+const CIRCULAR_URL = 'https://antai.gob.pa/wp-content/uploads/2026/04/Circular-DS-002-2026.pdf';
+const RESPONSE_URL = 'https://www.cisa.gov/stopransomware/ive-been-hit-ransomware';
+const NIST_URL = 'https://csrc.nist.gov/pubs/sp/800/61/r3/final';
+---
+
+<BaseLayout
+  title="Guía para entidades ante una filtración"
+  description="Qué debe hacer una institución o empresa en Panamá ante una filtración de datos: primeras 72 horas, aviso a la ANTAI y a las personas, y documentación."
+>
+  <h1>Su entidad sufrió una filtración</h1>
+  <p class="lead">
+    Qué hacer en las primeras 72 horas, a quién avisar y qué documentar, según la norma panameña de protección de datos.
+  </p>
+
+  <section class="section">
+    <h2>Contener sin borrar la evidencia</h2>
+    <ol>
+      <li>Identifique los sistemas afectados y aíslelos de la red. Apáguelos solo si no puede desconectarlos: se perdería la evidencia que está en la memoria.</li>
+      <li>Coordine por un medio que el atacante no pueda leer, como el teléfono.</li>
+      <li>Conserve los registros y haga una imagen de los equipos afectados antes de limpiarlos o restaurarlos.</li>
+      <li>Cierre la vía de entrada y cambie las credenciales comprometidas.</li>
+      <li>Averigüe qué datos personales alcanzó el incidente y de qué personas son.</li>
+      <li>Si hubo un delito, denúncielo ante el Ministerio Público.</li>
+    </ol>
+    <p class="note">
+      Basado en la <a href={RESPONSE_URL} rel="noopener noreferrer">lista de respuesta de CISA</a> (en inglés), pensada para el
+      ransomware. Para preparar un plan completo, consulte la{' '}
+      <a href={NIST_URL} rel="noopener noreferrer">guía NIST SP 800-61, revisión 3</a> (en inglés).
+    </p>
+  </section>
+
+  <section class="section" id="avisar">
+    <h2>Avisar en 72 horas</h2>
+    <p>
+      Si el incidente representa un riesgo para la protección de los datos personales, el responsable del tratamiento debe
+      avisar de inmediato a la ANTAI y a las personas afectadas. El plazo es de 72 horas desde que conoce el incidente. Cuenta también si
+      fue accidental. Si los datos los guarda un proveedor, este debe informar de inmediato al responsable.
+    </p>
+    <p>El aviso a las personas debe usar un lenguaje claro y sencillo. Como mínimo, el aviso contiene:</p>
+    <ol data-notice-points>
+      <li>La naturaleza del incidente.</li>
+      <li>Los datos personales comprometidos.</li>
+      <li>Las acciones correctivas realizadas de inmediato.</li>
+      <li>Las recomendaciones para que la persona se proteja.</li>
+      <li>Los medios para obtener más información.</li>
+    </ol>
+    <p>
+      La ANTAI pidió a las entidades públicas que su notificación, física o por correo electrónico, incluya además la fecha, el
+      motivo, los hechos y sus efectos, y las medidas correctivas inmediatas y definitivas.
+    </p>
+    <p class="note">
+      Fuentes: <a href={DECREE_URL} rel="noopener noreferrer">artículo 37 del Decreto Ejecutivo 285 de 2021</a> y{' '}
+      <a href={CIRCULAR_URL} rel="noopener noreferrer">Circular DS-002-2026 de la ANTAI</a>.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Documentar todo incidente</h2>
+    <p>
+      La obligación alcanza a toda violación de seguridad de datos personales. Conserve estos datos a disposición de la ANTAI:
+    </p>
+    <ul data-record-points>
+      <li>La fecha en que ocurrió.</li>
+      <li>El motivo.</li>
+      <li>Los hechos y sus efectos.</li>
+      <li>Las medidas correctivas inmediatas y definitivas.</li>
+    </ul>
+    <p>
+      La ANTAI puede ordenar otras medidas, como difundir el hecho en los medios de comunicación o mitigar sus efectos.
+    </p>
+    <p class="note">Fuente: <a href={DECREE_URL} rel="noopener noreferrer">artículo 38 del Decreto Ejecutivo 285 de 2021</a>.</p>
+  </section>
+
+  <section class="section">
+    <h2>Oficial de protección de datos</h2>
+    <ul>
+      <li><strong>En el sector público</strong>, es el oficial de información que designa la Ley 33 de 2013.</li>
+      <li><strong>En el sector privado</strong>, designarlo es opcional. La ANTAI lo tiene en cuenta al graduar una sanción.</li>
+    </ul>
+    <p>
+      En ambos casos, la designación solo es válida si la entidad la notifica formalmente a la ANTAI.
+    </p>
+    <p>
+      Debe actuar con independencia y tener trato directo con la dirección. Asesora a la entidad, supervisa el cumplimiento y es
+      el enlace con la ANTAI y con las personas.
+    </p>
+    <p class="note">
+      Fuentes: <a href={DECREE_URL} rel="noopener noreferrer">artículos 42 a 45 y 62 del Decreto Ejecutivo 285 de 2021</a> y{' '}
+      <a href={CIRCULAR_URL} rel="noopener noreferrer">Circular DS-002-2026 de la ANTAI</a>.
+    </p>
+  </section>
+
+  <section class="section">
+    <h2>Antes de que ocurra</h2>
+    <ul>
+      <li>Evalúe los riesgos de los datos que trata y revise sus medidas de seguridad de forma periódica.</li>
+      <li>Defina quién decide, quién avisa y quién atiende a las personas durante un incidente.</li>
+      <li>Prepare los modelos de aviso y ensaye el plan.</li>
+      <li>Exija por contrato a sus proveedores que le informen de inmediato.</li>
+      <li>Guarde copias de seguridad desconectadas de la red y pruebe que se pueden restaurar.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2>Si su entidad aparece en Esclusas</h2>
+    <p>
+      Puede pedir una corrección o ejercer su derecho de réplica. Los <a href={ROUTES.criteria}>criterios de publicación</a>{' '}
+      explican cómo hacerlo. Para orientar a las personas afectadas, puede compartir la guía{' '}
+      <a href={ROUTES.guide}>Qué hacer si le afectó una filtración</a>.
+    </p>
+    <p class="note">
+      Esta guía es informativa y no sustituye la asesoría legal ni técnica. Otras normas, como las de su sector, pueden exigir
+      avisos adicionales. Esclusas no recibe notificaciones de incidentes en nombre de la ANTAI. Fuentes consultadas el 29 de
+      diciembre de 2026.
+    </p>
+  </section>
+</BaseLayout>

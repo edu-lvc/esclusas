@@ -248,7 +248,7 @@ function recordLaterDate(map: Map<string, string>, url: string, date: string): v
  * - Sector pages and annual reports use the latest one among their incidents.
  * - Catalog listing pages (`/`, `/incidentes/`, `/entidades/`, `/datos/`, `/sectores/`) use
  *   the latest `fecha_revision` across the catalog.
- * - Static editorial pages (`/criterios/`, `/declaracion/`, `/que-hacer/`) and entities with
+ * - Static editorial pages (`/criterios/`, `/declaracion/`, `/que-hacer/`, `/para-entidades/`) and entities with
  *   no incidents are omitted so no artificial build timestamp is fabricated.
  */
 export function buildSitemapLastmodMap(
