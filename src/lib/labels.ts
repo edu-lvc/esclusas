@@ -57,6 +57,7 @@ export const TIPO_FUENTE_LABELS: Record<Incidente['fuentes'][number]['tipo'], st
 export const GRUPO_SECTOR_LABELS: Record<SectorGroup, string> = {
   gobierno: 'gobierno',
   salud: 'salud',
+  educacion: 'educación',
   comercio: 'comercio',
   servicios_juridicos: 'servicios jurídicos',
   tecnologia: 'tecnología',

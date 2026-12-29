@@ -91,7 +91,7 @@ sector: gobierno central
 
 Campos definidos en `src/lib/schemas.ts`:
 - Obligatorios: `id` (slug en minúsculas con guiones simples), `nombre`, `tipo` (`publica`, `privada_panama` o `multinacional`) y `sector`.
-- Opcionales: `siglas`, `nombres_anteriores` (lista de cadenas) y `grupo_sector` (`gobierno`, `salud`, `comercio`, `servicios_juridicos`, `tecnologia`, `turismo`, `transporte` u `otros`), que decide la página de sector. Sin él, la entidad aparece en `otros`.
+- Opcionales: `siglas`, `nombres_anteriores` (lista de cadenas) y `grupo_sector` (`gobierno`, `salud`, `educacion`, `comercio`, `servicios_juridicos`, `tecnologia`, `turismo`, `transporte` u `otros`), que decide la página de sector. Sin él, la entidad aparece en `otros`.
 
 ### Ejemplo mínimo válido de incidente
 

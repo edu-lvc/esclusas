@@ -33,6 +33,7 @@ export const EXPOSED_DATA_CATEGORIES = [
 export const SECTOR_GROUPS = [
   'gobierno',
   'salud',
+  'educacion',
   'comercio',
   'servicios_juridicos',
   'tecnologia',
