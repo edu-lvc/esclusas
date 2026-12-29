@@ -25,6 +25,8 @@ export type IncidentRecord = CatalogRecord<
   > & {
     fuentes: Pick<Incidente['fuentes'][number], 'url' | 'fecha'>[];
     correcciones?: { fecha: string }[];
+    eventos?: { fecha: string; fuente: string }[];
+    seguimiento?: { ultima_novedad: string };
   }
 >;
 
@@ -34,7 +36,8 @@ export type CatalogRule =
   | 'alcance-panama-required'
   | 'entity-name-unique'
   | 'date-coherence'
-  | 'source-url-unique';
+  | 'source-url-unique'
+  | 'event-source-exists';
 
 export interface CatalogIssue {
   file: string;
@@ -148,6 +151,34 @@ export function checkCatalog(
       }
       seenUrls.add(fuente.url);
     });
+
+    (data.eventos ?? []).forEach((evento, index, all) => {
+      const previous = all[index - 1];
+      if (evento.fecha > data.fecha_revision) {
+        add(
+          'date-coherence',
+          ['eventos', index, 'fecha'],
+          `eventos[${index}].fecha (${evento.fecha}) is after fecha_revision (${data.fecha_revision})`,
+        );
+      } else if (previous && evento.fecha < previous.fecha) {
+        add(
+          'date-coherence',
+          ['eventos', index, 'fecha'],
+          `eventos[${index}].fecha (${evento.fecha}) is earlier than the previous event (${previous.fecha})`,
+        );
+      }
+      if (!seenUrls.has(evento.fuente)) {
+        add('event-source-exists', ['eventos', index, 'fuente'], `eventos[${index}].fuente is not the url of any of the fuentes`);
+      }
+    });
+
+    if (data.seguimiento && data.seguimiento.ultima_novedad > data.fecha_revision) {
+      add(
+        'date-coherence',
+        ['seguimiento', 'ultima_novedad'],
+        `seguimiento.ultima_novedad (${data.seguimiento.ultima_novedad}) is after fecha_revision (${data.fecha_revision})`,
+      );
+    }
 
     (data.correcciones ?? []).forEach((correccion, index, all) => {
       const path = ['correcciones', index, 'fecha'];

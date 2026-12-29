@@ -42,6 +42,16 @@ fuentes:
     medio: La Prensa
     fecha: 2026-04-25
     tipo: prensa
+eventos:
+  - fecha: "2026-05-11"
+    descripcion: "Panamá América publicó la postura de la AIG: la información sustraída en los casos recientes era de dominio público."
+    fuente: https://www.panamaamerica.com.pa/tecnologia/aig-data-confidencial-no-ha-sido-comprometida-1223130
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-05-11"
+  nota: "El MICI y la AIG iniciaron una verificación técnica. Las fuentes revisadas no mencionan una investigación penal."
 fecha_revision: 2026-12-29
 correcciones:
   - fecha: 2026-12-29

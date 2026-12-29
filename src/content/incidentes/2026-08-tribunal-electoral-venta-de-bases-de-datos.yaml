@@ -30,6 +30,12 @@ fuentes:
     medio: Infobae
     fecha: 2026-08-29
     tipo: prensa
+seguimiento:
+  investigacion: abierta
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-08-28"
+  nota: "La imputación no equivale a una condena y la persona imputada conserva la presunción de inocencia."
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

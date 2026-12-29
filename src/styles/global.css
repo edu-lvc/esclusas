@@ -588,3 +588,55 @@
     white-space: nowrap;
   }
 }
+
+/* Paper: the record and its sources, without the controls of the screen. */
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+  }
+
+  .site-header,
+  .site-footer nav,
+  .skip-link,
+  .section-tools,
+  .guide-links,
+  .jump,
+  button {
+    display: none !important;
+  }
+
+  body {
+    font-size: 10.5pt;
+  }
+
+  .frame-read .section {
+    margin-block-start: 1.25rem;
+    padding-block-start: 1rem;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  li,
+  dd {
+    break-inside: avoid;
+  }
+
+  /* A printed link is useless without its address. */
+  .sources a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 8pt;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  .sources .archive-link {
+    display: inline;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+}

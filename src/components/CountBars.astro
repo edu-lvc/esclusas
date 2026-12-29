@@ -1,0 +1,84 @@
+---
+/** Labelled bars for plain counts, as SVG attributes because the CSP forbids inline styles. The figure is always written. */
+interface Props {
+  /** Id of the heading, unique in the page. */
+  id: string;
+  title: string;
+  rows: readonly { label: string; count: number; href?: string }[];
+}
+
+const { id, title, rows } = Astro.props;
+const largest = Math.max(1, ...rows.map(({ count }) => count));
+---
+
+<div class="count-bars">
+  <h3 id={id}>{title}</h3>
+  <ul role="list" aria-labelledby={id}>
+    {
+      rows.map(({ label, count, href }) => (
+        <li>
+          <span class="label">{href ? <a href={href}>{label}</a> : label}</span>
+          <span class="plot">
+            {count > 0 && (
+              <svg width={`${(count / largest) * 100}%`} height="100%" aria-hidden="true">
+                <rect width="100%" height="100%" />
+              </svg>
+            )}
+            <span class="count">{count}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .count-bars ul {
+      margin: 0.75rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .count-bars li {
+      display: grid;
+      grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+      align-items: center;
+      gap: 0.75rem;
+      min-block-size: 2rem;
+      font-size: var(--text-sm);
+    }
+
+    /* The padding leaves room for the figure after the longest bar. */
+    .plot {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      block-size: 0.875rem;
+      padding-inline-end: 2.25rem;
+    }
+
+    .plot svg {
+      flex: none;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .plot rect {
+      fill: var(--risk-bajo-mark);
+      forced-color-adjust: none;
+    }
+
+    .count {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (pointer: coarse) {
+      .count-bars li:has(a) {
+        min-block-size: 2.75rem;
+      }
+    }
+  }
+</style>

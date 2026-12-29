@@ -16,6 +16,8 @@
     "validate:dist": "node scripts/validate.ts --dist",
     "check:live": "node scripts/check-live.ts",
     "check:links": "node scripts/check-links.ts",
+    "find:candidates": "node scripts/find-candidates.ts",
+    "og": "node scripts/generate-og.ts",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "cf-typegen": "cf workers types"
   },

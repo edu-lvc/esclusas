@@ -42,6 +42,12 @@ fuentes:
     medio: Estrategia & Negocios (EFE)
     fecha: 2026-08-03
     tipo: prensa
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-08-03"
+  nota: "El Metro abrió una investigación técnica propia. Las fuentes revisadas no mencionan una investigación de otra autoridad."
 fecha_revision: 2026-12-29
 correcciones:
   - fecha: 2026-12-29

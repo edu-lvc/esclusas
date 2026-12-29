@@ -11,6 +11,7 @@ import {
   ENTITY_TYPES,
   EXPOSED_DATA_CATEGORIES,
   RISK_LEVELS,
+  SECTOR_GROUPS,
   type Entidad,
   type Incidente,
 } from './schemas.ts';
@@ -40,7 +41,8 @@ function readYamlRecords(dir: string): Record<string, unknown>[] {
 function asSitemapEntity(data: Record<string, unknown>): SitemapEntity | undefined {
   if (typeof data.id !== 'string' || typeof data.tipo !== 'string') return undefined;
   if (!ENTITY_TYPE_SET.has(data.tipo)) return undefined;
-  return { id: data.id, tipo: data.tipo as Entidad['tipo'] };
+  const group = SECTOR_GROUPS.find((value) => value === data.grupo_sector);
+  return { id: data.id, tipo: data.tipo as Entidad['tipo'], ...(group ? { grupo_sector: group } : {}) };
 }
 
 function asSitemapIncident(data: Record<string, unknown>): SitemapIncident | undefined {

@@ -84,8 +84,8 @@ const DATO_TEXT = {
   por_confirmar: 'Alcance por confirmar',
 };
 
-const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/'];
-const MAIN_SECTIONS = ['/incidentes/', '/entidades/', '/datos/', '/criterios/', '/declaracion/'];
+const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/', '/que-hacer/', '/sectores/'];
+const MAIN_SECTIONS = ['/incidentes/', '/entidades/', '/que-hacer/', '/datos/', '/criterios/', '/declaracion/'];
 // The registers of other countries: brechas.es and the ones it lists. Each one shows its flag.
 const SISTER_REGISTERS = [
   'https://brechasar.com/',
@@ -97,8 +97,8 @@ const SISTER_REGISTERS = [
   'https://datenlecks.ch/',
   'https://brechasuy.com/',
 ];
-const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/rss.xml', REPO_URL, ...SISTER_REGISTERS];
-const DATA_FILES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml'];
+const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
+const DATA_FILES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml', '/actualizaciones.xml'];
 const HOME_LATEST_LIMIT = 5;
 
 function run(file, args, cwd) {
@@ -214,7 +214,14 @@ function loadOracle() {
     return lastDateOf(a) < lastDateOf(b) ? 1 : -1;
   });
 
+  // Only the sectors with entities have a page; an entity without grupo_sector belongs to "otros".
+  const sectors = [...new Set(entidades.map((entidad) => entidad.grupo_sector ?? 'otros'))].map((group) => ({
+    path: `/sectores/${filterSlug(group)}/`,
+    matches: (incidente) => (entidadOf(incidente).grupo_sector ?? 'otros') === group,
+  }));
+
   return {
+    sectors,
     entidades,
     entidadesRecientes,
     incidentes,
@@ -224,6 +231,7 @@ function loadOracle() {
     routes: [
       ...STATIC_ROUTES,
       ...filters.map((filter) => filter.path),
+      ...sectors.map((sector) => sector.path),
       ...incidentes.map(incidentPath),
       ...entidades.map(entityPath),
     ],
@@ -544,10 +552,10 @@ test('the built site serves every static route without JavaScript, under a stric
 
       const entries = sitemapEntries(sitemap.text);
       const isoStamp = (date) => `${date}T00:00:00.000Z`;
-      for (const route of ['/', '/incidentes/', '/entidades/', '/datos/']) {
+      for (const route of ['/', '/incidentes/', '/entidades/', '/datos/', '/sectores/']) {
         assert.equal(entries.get(`${SITE}${route}`), isoStamp(oracle.actualizado), `${route}: sitemap lastmod`);
       }
-      for (const route of ['/criterios/', '/declaracion/']) {
+      for (const route of ['/criterios/', '/declaracion/', '/que-hacer/']) {
         assert.equal(entries.get(`${SITE}${route}`), undefined, `${route}: static page must omit sitemap lastmod`);
       }
       for (const incidente of oracle.incidentes) {
@@ -559,7 +567,7 @@ test('the built site serves every static route without JavaScript, under a stric
         const latest = oracle.incidentesDe(entidad).map((item) => item.fecha_revision).sort().at(-1);
         assert.equal(entries.get(`${SITE}${route}`), latest ? isoStamp(latest) : undefined, `${route}: sitemap lastmod`);
       }
-      for (const filter of oracle.filters) {
+      for (const filter of [...oracle.filters, ...oracle.sectors]) {
         const latest = oracle.incidentes.filter(filter.matches).map((item) => item.fecha_revision).sort().at(-1);
         assert.equal(entries.get(`${SITE}${filter.path}`), latest ? isoStamp(latest) : undefined, `${filter.path}: sitemap lastmod`);
       }
@@ -900,6 +908,20 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.deepEqual(empty, ['/incidentes/dato/biometricos/'], 'The fixtures leave exactly this filter without incidents');
     });
 
+    await t.test('without JavaScript, each sector lists its incidents, and the guide answers for every exposed data category', async () => {
+      await open(page, '/sectores/');
+      assert.deepEqual(
+        sorted((await hrefsOf(page.locator('main a'))).filter((href) => href.startsWith('/sectores/'))),
+        sorted(oracle.sectors.map((sector) => sector.path)),
+      );
+      for (const sector of oracle.sectors) {
+        await open(page, sector.path);
+        assert.deepEqual(await listedIncidents(page), oracle.incidentes.filter(sector.matches).map(incidentPath), sector.path);
+      }
+      await open(page, '/que-hacer/');
+      for (const dato of Object.keys(DATO_TEXT)) assert.equal(await page.locator(`[id="${dato}"]`).count(), 1, `Expected advice for ${dato}`);
+    });
+
     await t.test('without JavaScript, each incident page shows the complete record', async () => {
       for (const incidente of oracle.incidentes) {
         const route = incidentPath(incidente);
@@ -992,6 +1014,18 @@ test('the built site serves every static route without JavaScript, under a stric
           assert.ok(historySection.includes(correccion.descripcion), `${route}: expected the correction "${correccion.descripcion}" in Historial de la ficha`);
           assert.ok((await main.locator(`time[datetime="${correccion.fecha}"]`).count()) >= 1, `${route}: correction date`);
         }
+        // Developments, each one tied to its source, and the follow-up status.
+        for (const evento of incidente.eventos ?? []) {
+          assert.ok(chronoSection.includes(evento.descripcion), `${route}: expected the development "${evento.descripcion}"`);
+          const position = incidente.fuentes.findIndex((fuente) => fuente.url === evento.fuente) + 1;
+          assert.ok(
+            (await hrefsOf(main.locator(`[id="evento-${evento.fecha}"] a`))).includes(`#fuente-${position}`),
+            `${route}: expected a link from the development to source ${position}`,
+          );
+          assert.equal(await main.locator(`#fuente-${position}`).count(), 1, route);
+        }
+        assert.equal(headings.includes('Seguimiento'), Boolean(incidente.seguimiento), `${route}: seguimiento`);
+        if (incidente.seguimiento?.nota) assert.ok(text.includes(incidente.seguimiento.nota), `${route}: follow-up note`);
         // Help tooltips accompany archived copy links and the categories that name no specific data.
         const archiveCount = incidente.fuentes.filter((fuente) => Boolean(fuente.url_archivo)).length;
         assert.equal(await main.locator('button[aria-label="¿Qué significa Copia archivada?"]').count(), archiveCount, `${route}: archive tooltips`);
@@ -1013,7 +1047,8 @@ test('the built site serves every static route without JavaScript, under a stric
       // Markup inside a record is shown as text, never interpreted.
       await open(page, '/incidente/2025-02-clinica-bahia-azul-ransomware/');
       assert.ok((await textOf(page.locator('main'))).includes('<script>alert("prueba")</script>'));
-      assert.equal(await page.locator('main script').count(), 0);
+      // The only scripts are the external ones that the first check of this file verifies.
+      assert.equal(await page.locator('main script:not([src])').count(), 0);
     });
 
     await t.test('without JavaScript, the directory and the entity profiles show each entity and its history', async () => {
@@ -1716,6 +1751,20 @@ test('the built site serves every static route without JavaScript, under a stric
         ['require-trusted-types-for|trusted-types-sink|enforce', 'style-src-elem|inline|enforce'],
         'Expected the collector to report both Trusted Types script-sink and inline style violations',
       );
+    });
+
+    await t.test('the header stays on one row at every width, from a small phone to a desktop', async () => {
+      const uiContext = await browser.newContext();
+      const ui = await uiContext.newPage();
+      await open(ui, '/');
+      const wrapped = [];
+      for (let width = 320; width <= 1280; width += 20) {
+        await ui.setViewportSize({ width, height: 800 });
+        const [brand, toggle] = await Promise.all(['.brand', '.theme-toggle'].map((selector) => ui.locator('.site-header').locator(selector).boundingBox()));
+        if (toggle.y >= brand.y + brand.height || brand.y >= toggle.y + toggle.height) wrapped.push(width);
+      }
+      assert.deepEqual(wrapped, [], 'The brand and the last control of the header must share a row');
+      await uiContext.close();
     });
 
     await t.test('risk colors run from red through orange and yellow to blue, everywhere and in both themes', async () => {

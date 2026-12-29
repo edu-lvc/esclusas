@@ -43,4 +43,13 @@ fuentes:
     medio: Telemetro
     fecha: 2026-07-09
     tipo: prensa
+eventos:
+  - fecha: "2026-07-08"
+    descripcion: "La CSS negó haber sido hackeada y atribuyó las publicaciones a información pública descontextualizada."
+    fuente: https://www.tvn-2.com/nacionales/caja-seguro-social-desmiente-hackeo-denuncia-campana-de-desinformacion_1_2250093.html
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-07-08"
 fecha_revision: "2026-12-18"

@@ -9,6 +9,8 @@
 | Portada | [esclusas.org](https://esclusas.org) | Resumen general y acceso rápido al catálogo. |
 | Directorio de entidades | [esclusas.org/entidades/](https://esclusas.org/entidades/) | Instituciones públicas, empresas privadas y multinacionales registradas. |
 | Cronología de incidentes | [esclusas.org/incidentes/](https://esclusas.org/incidentes/) | Historial de incidentes con filtros por año, riesgo, tipo de entidad y datos expuestos. |
+| Qué hacer si le afectó | [esclusas.org/que-hacer/](https://esclusas.org/que-hacer/) | Pasos según el dato expuesto y vías oficiales de reclamo. |
+| Sectores | [esclusas.org/sectores/](https://esclusas.org/sectores/) | Incidentes por sector e informes anuales. |
 | Criterios editoriales | [esclusas.org/criterios/](https://esclusas.org/criterios/) | Reglas de inclusión, clasificación de riesgo, verificación y derecho a réplica. |
 | Declaración de independencia y privacidad | [esclusas.org/declaracion/](https://esclusas.org/declaracion/) | Principios editoriales, independencia y compromisos de privacidad. |
 
@@ -28,7 +30,8 @@ El catálogo completo se publica como datos abiertos bajo licencia **CC BY 4.0**
 | Portal de datos y formato de cita | [esclusas.org/datos/](https://esclusas.org/datos/) |
 | JSON | [esclusas.org/datos/incidentes.json](https://esclusas.org/datos/incidentes.json) |
 | CSV | [esclusas.org/datos/incidentes.csv](https://esclusas.org/datos/incidentes.csv) |
-| RSS | [esclusas.org/rss.xml](https://esclusas.org/rss.xml) |
+| RSS de incidentes nuevos | [esclusas.org/rss.xml](https://esclusas.org/rss.xml) |
+| RSS de novedades y correcciones | [esclusas.org/actualizaciones.xml](https://esclusas.org/actualizaciones.xml) |
 
 ## Resumen técnico y documentación
 
@@ -54,7 +57,7 @@ Esclusas nació inspirado en [brechas.es](https://brechas.es) ([`midudev/brechas
 ## Licencias y atribuciones
 
 - **Código fuente:** [LICENSE](LICENSE) (MIT, Esclusas y colaboradores).
-- **Catálogo (`src/content/**`) y datos abiertos (`/datos/*`, `/rss.xml`):** [DATA-LICENSE](DATA-LICENSE) (CC BY 4.0).
+- **Catálogo (`src/content/**`) y datos abiertos (`/datos/*`, `/rss.xml`, `/actualizaciones.xml`):** [DATA-LICENSE](DATA-LICENSE) (CC BY 4.0).
 - **Tipografía (`src/fonts/`):** [Radio Canada](https://github.com/cbcrc/radiocanadafonts), de The Radio-Canada Project Authors, [SIL Open Font License 1.1](src/fonts/radio-canada-OFL.txt).
 - **Banderas del pie (`src/components/CountryFlag.astro`):** adaptadas de [brechas.es](https://github.com/midudev/brechas.es), de Miguel Ángel Durán (midudev), licencia [MIT](https://github.com/midudev/brechas.es/blob/main/LICENSE).
 

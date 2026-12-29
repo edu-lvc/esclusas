@@ -11,7 +11,10 @@ import {
   ENTITY_TYPES,
   EXPOSED_DATA_CATEGORIES,
   INCIDENT_STATUSES,
+  INVESTIGATION_STATUSES,
+  NOTICE_STATUSES,
   RISK_LEVELS,
+  SANCTION_STATUSES,
   type Incidente,
 } from './schemas.ts';
 
@@ -74,4 +77,48 @@ export function summarizeIncidents(incidents: readonly CountableIncident[]) {
       datos_expuestos.every((category) => category === value),
     ),
   };
+}
+
+/** A year with fewer incidents than this has no annual report: its totals would say nothing. */
+export const REPORT_MIN_INCIDENTS = 5;
+
+/** Years with an annual report, newest first. */
+export function reportYears(incidents: readonly Pick<FilterableIncident, 'fecha_publicacion'>[]): string[] {
+  return [...Map.groupBy(incidents, publicationYear)]
+    .filter(([, items]) => items.length >= REPORT_MIN_INCIDENTS)
+    .map(([year]) => year)
+    .sort()
+    .reverse();
+}
+
+/** Incidents per month of one year, January first. The months without incidents stay, as in the chart of years. */
+export function countByMonth(incidents: readonly Pick<FilterableIncident, 'fecha_publicacion'>[]): number[] {
+  const counts = Array.from({ length: 12 }, () => 0);
+  for (const { fecha_publicacion } of incidents) {
+    const month = Number(fecha_publicacion.slice(5, 7)) - 1;
+    counts[month] = (counts[month] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Totals of the follow-up fields. An incident without `seguimiento` counts apart, never as "sin constancia". */
+export function summarizeFollowUp(incidents: readonly Pick<Incidente, 'seguimiento'>[]) {
+  const followed = incidents.flatMap(({ seguimiento }) => (seguimiento ? [seguimiento] : []));
+  return {
+    total: followed.length,
+    missing: incidents.length - followed.length,
+    investigacion: countBy(followed, INVESTIGATION_STATUSES, ({ investigacion }, value) => investigacion === value),
+    sancion: countBy(followed, SANCTION_STATUSES, ({ sancion }, value) => sancion === value),
+    aviso: countBy(followed, NOTICE_STATUSES, ({ aviso_afectados }, value) => aviso_afectados === value),
+  };
+}
+
+/** Entities with more than one incident that was not refuted, most incidents first. */
+export function repeatEntities<Incident extends Pick<Incidente, 'estado'> & { entidad: { id: string; nombre: string } }>(
+  incidents: readonly Incident[],
+): { entidad: Incident['entidad']; count: number }[] {
+  const active = incidents.filter(({ estado }) => estado !== 'desmentido');
+  return [...Map.groupBy(active, ({ entidad }) => entidad.id).values()]
+    .flatMap((items) => (items[0] && items.length > 1 ? [{ entidad: items[0].entidad, count: items.length }] : []))
+    .toSorted((a, b) => b.count - a.count || a.entidad.nombre.localeCompare(b.entidad.nombre, 'es'));
 }

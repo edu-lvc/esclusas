@@ -10,7 +10,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { summarizeIncidents } from '../src/lib/stats.ts';
+import { countByMonth, repeatEntities, reportYears, summarizeFollowUp, summarizeIncidents } from '../src/lib/stats.ts';
 
 const incident = (fecha_publicacion, riesgo, tipo, datos_expuestos, estado = 'confirmado') => ({
   fecha_publicacion,
@@ -64,5 +64,34 @@ describe('summarizeIncidents', () => {
       exposedData: [],
       undrawnData: [],
     });
+  });
+});
+
+describe('annual report totals', () => {
+  it('gives a report only to the years with enough incidents, newest first', () => {
+    const year = (value, count) => Array.from({ length: count }, () => ({ fecha_publicacion: `${value}-03-01` }));
+    assert.deepEqual(reportYears([...year(2024, 5), ...year(2025, 4), ...year(2026, 6)]), ['2026', '2024']);
+    assert.deepEqual(reportYears([]), []);
+  });
+
+  it('keeps the twelve months, with zero in the ones without incidents', () => {
+    assert.deepEqual(countByMonth(CATALOG.slice(0, 3)), [1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('counts an incident without follow-up apart, never as "sin constancia"', () => {
+    const seguimiento = { investigacion: 'abierta', sancion: 'sin_constancia', aviso_afectados: 'realizado', ultima_novedad: '2026-01-01' };
+    assert.deepEqual(summarizeFollowUp([{ seguimiento }, {}]), {
+      total: 1,
+      missing: 1,
+      investigacion: [{ value: 'abierta', count: 1 }],
+      sancion: [{ value: 'sin_constancia', count: 1 }],
+      aviso: [{ value: 'realizado', count: 1 }],
+    });
+  });
+
+  it('ignores refuted incidents when it looks for repeated entities', () => {
+    const of = (id, estado = 'confirmado') => ({ estado, entidad: { id, nombre: id } });
+    const result = repeatEntities([of('b'), of('b'), of('a'), of('a'), of('a'), of('c'), of('c', 'desmentido')]);
+    assert.deepEqual(result.map(({ entidad, count }) => [entidad.id, count]), [['a', 3], ['b', 2]]);
   });
 });

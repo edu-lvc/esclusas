@@ -8,7 +8,7 @@
  *
  * This module must not import `astro:content`.
  */
-import type { Entidad, Incidente } from './schemas.ts';
+import type { Entidad, Incidente, SectorGroup } from './schemas.ts';
 
 type EntityType = Entidad['tipo'];
 type RiskLevel = Incidente['riesgo'];
@@ -25,9 +25,12 @@ export const ROUTES = {
   declaration: '/declaracion/',
   criteria: '/criterios/',
   openData: '/datos/',
+  guide: '/que-hacer/',
+  sectors: '/sectores/',
   jsonExport: '/datos/incidentes.json',
   csvExport: '/datos/incidentes.csv',
   rss: '/rss.xml',
+  updatesRss: '/actualizaciones.xml',
 } as const;
 
 /** URL segments use hyphens: `privada_panama` becomes `privada-panama`. */
@@ -35,6 +38,11 @@ export const filterSlug = (value: string): string => value.replaceAll('_', '-');
 
 export const incidentUrl = (id: string): string => `/incidente/${id}/`;
 export const entityUrl = (id: string): string => `/entidad/${id}/`;
+
+export const sectorUrl = (group: SectorGroup): string => `/sectores/${filterSlug(group)}/`;
+export const reportUrl = (year: string): string => `/informe/${year}/`;
+/** The steps of the guide for one kind of exposed data. */
+export const guideUrl = (category: ExposedDataCategory): string => `${ROUTES.guide}#${category}`;
 
 export const yearFilterUrl = (year: string): string => `/incidentes/anio/${year}/`;
 export const riskFilterUrl = (risk: RiskLevel): string => `/incidentes/riesgo/${filterSlug(risk)}/`;

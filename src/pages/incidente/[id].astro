@@ -2,23 +2,29 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
+import CopyCitation from '../../components/CopyCitation.astro';
 import EntityLogo from '../../components/EntityLogo.astro';
 import HelpTip from '../../components/HelpTip.astro';
 import RecordText from '../../components/RecordText.astro';
 import RiskBadge from '../../components/RiskBadge.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { loadValidatedCatalog } from '../../lib/catalog';
-import { buildJsonExport, plainRecords } from '../../lib/export';
+import { buildJsonExport, datedAnchors, plainRecords } from '../../lib/export';
 import {
+  AVISO_LABELS,
   capitalize,
   DATOS_EXPUESTOS_LABELS,
   formatDate,
   formatNumber,
   formatShortDate,
+  INVESTIGACION_LABELS,
+  RIESGO_LABELS,
+  SANCION_LABELS,
   TIPO_FUENTE_LABELS,
   TIPO_INCIDENTE_LABELS,
 } from '../../lib/labels';
-import { entityUrl, exposedDataFilterUrl, ROUTES } from '../../lib/routes';
+import { incidentOgImage } from '../../lib/og';
+import { entityUrl, exposedDataFilterUrl, guideUrl, ROUTES } from '../../lib/routes';
 import { buildBreadcrumbJsonLd, buildIncidentJsonLd } from '../../lib/seo';
 
 // `Astro.site` does not exist inside getStaticPaths; `import.meta.env.SITE` holds the same value.
@@ -40,22 +46,45 @@ const breadcrumbs = [
   { label: formatShortDate(incidente.fecha_publicacion) },
 ] as const;
 
+const ogImage = incidentOgImage(incidente);
 const incidentJsonLd = [
-  buildIncidentJsonLd(incidente, Astro.site),
+  buildIncidentJsonLd(incidente, Astro.site, ogImage),
   buildBreadcrumbJsonLd(breadcrumbs, Astro.site, Astro.url.pathname),
 ];
 
-const timeline = [
+interface TimelineEntry {
+  fecha: string;
+  label: string;
+  id?: string;
+  /** Position of its source in the list of sources. */
+  source?: number;
+}
+
+const eventos = incidente.eventos ?? [];
+const eventAnchors = datedAnchors('evento', eventos);
+// The sort is stable: on the same day, the two key dates go before the developments.
+const timeline: TimelineEntry[] = [
   ...(incidente.fecha_incidente ? [{ fecha: incidente.fecha_incidente, label: 'Fecha del incidente' }] : []),
   { fecha: incidente.fecha_publicacion, label: 'Divulgación pública (aviso o primer reporte)' },
-];
+  ...eventos.map(({ fecha, descripcion, fuente }, index) => ({
+    fecha,
+    label: descripcion,
+    id: eventAnchors[index],
+    source: incidente.fuentes.findIndex(({ url }) => url === fuente) + 1,
+  })),
+].toSorted((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+const { seguimiento } = incidente;
 const correcciones = incidente.correcciones ?? [];
+const correctionAnchors = datedAnchors('correccion', correcciones);
+const citation = `Esclusas. "${incidente.titulo}". Ficha revisada el ${formatDate(incidente.fecha_revision)}. ${incidente.url} (CC BY 4.0)`;
 ---
 
 <BaseLayout
   title={incidente.titulo}
   description={incidente.resumen.replace(/\s+/g, ' ')}
   ogType="article"
+  ogImage={ogImage}
+  ogImageAlt={ogImage && `${entidad.nombre}: ${incidente.titulo}. Riesgo ${RIESGO_LABELS[incidente.riesgo]}.`}
   jsonLd={incidentJsonLd}
 >
   <Breadcrumb items={breadcrumbs} />
@@ -133,15 +162,32 @@ const correcciones = incidente.correcciones ?? [];
   <section class="section callout">
     <h2>Recomendaciones</h2>
     <RecordText text={incidente.recomendaciones} />
+    <div class="guide-links">
+      <span>Guía paso a paso según el dato expuesto:</span>
+      <ul role="list">
+        {
+          incidente.datos_expuestos.map((dato) => (
+            <li>
+              <a href={guideUrl(dato)}>{capitalize(DATOS_EXPUESTOS_LABELS[dato])}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </section>
 
   <section class="section">
     <h2>Cronología</h2>
     <ol class="timeline" role="list">
       {
-        timeline.map(({ fecha, label }) => (
-          <li>
-            <time datetime={fecha}>{formatDate(fecha)}</time> <span>{label}</span>
+        timeline.map(({ fecha, label, id, source }) => (
+          <li id={id}>
+            <time datetime={fecha}>{formatDate(fecha)}</time> <span>{label}</span>{' '}
+            {source && (
+              <a class="source-ref" href={`#fuente-${source}`}>
+                Fuente {source}
+              </a>
+            )}
           </li>
         ))
       }
@@ -158,12 +204,37 @@ const correcciones = incidente.correcciones ?? [];
     <RecordText text={incidente.respuesta_entidad} />
   </section>
 
+  {
+    seguimiento && (
+      <section class="section">
+        <h2>Seguimiento</h2>
+        <dl class="facts">
+          <dt>Investigación</dt>
+          <dd>{capitalize(INVESTIGACION_LABELS[seguimiento.investigacion])}</dd>
+          <dt>Sanción</dt>
+          <dd>{capitalize(SANCION_LABELS[seguimiento.sancion])}</dd>
+          <dt>Aviso a las personas afectadas</dt>
+          <dd>{capitalize(AVISO_LABELS[seguimiento.aviso_afectados])}</dd>
+          <dt>Última novedad conocida</dt>
+          <dd>
+            <time datetime={seguimiento.ultima_novedad}>{formatDate(seguimiento.ultima_novedad)}</time>
+          </dd>
+        </dl>
+        {seguimiento.nota && <p class="follow-up-note">{seguimiento.nota}</p>}
+        <p class="note">
+          Refleja lo que dicen las fuentes de esta ficha hasta su última revisión. Consulte{' '}
+          <a href={`${ROUTES.criteria}#seguimiento`}>qué significa cada valor</a>.
+        </p>
+      </section>
+    )
+  }
+
   <section class="section">
     <h2>Fuentes</h2>
     <ol class="sources">
       {
         incidente.fuentes.map((fuente, index) => (
-          <li>
+          <li id={`fuente-${index + 1}`}>
             <a href={fuente.url} rel="noopener noreferrer">{fuente.titulo}</a>
             <span class="source-meta">
               {fuente.medio}, {TIPO_FUENTE_LABELS[fuente.tipo]}, <time datetime={fuente.fecha}>{formatDate(fuente.fecha)}</time>.
@@ -195,8 +266,8 @@ const correcciones = incidente.correcciones ?? [];
         <>
           <p class="note">Correcciones registradas tras la publicación de la ficha:</p>
           <ol class="timeline" role="list">
-            {correcciones.map(({ fecha, descripcion }) => (
-              <li>
+            {correcciones.map(({ fecha, descripcion }, index) => (
+              <li id={correctionAnchors[index]}>
                 <time datetime={fecha}>{formatDate(fecha)}</time> <span>{descripcion}</span>
               </li>
             ))}
@@ -204,6 +275,11 @@ const correcciones = incidente.correcciones ?? [];
         </>
       )
     }
+  </section>
+
+  <section class="section">
+    <h2>Citar esta ficha</h2>
+    <CopyCitation id="cita-ficha" text={citation} label="Copiar cita de esta ficha" />
   </section>
 
   <p class="section note">
@@ -282,6 +358,46 @@ const correcciones = incidente.correcciones ?? [];
 
     .timeline span {
       color: var(--ink-soft);
+    }
+
+    .source-ref {
+      font-size: var(--text-sm);
+      white-space: nowrap;
+    }
+
+    .follow-up-note,
+    dl + .note {
+      margin-block-start: 1.25rem;
+    }
+
+    .guide-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.75rem;
+      margin-block-start: 1.25rem;
+      padding-block-start: 1rem;
+      border-block-start: 1px solid var(--rule-strong);
+      font-size: var(--text-md);
+    }
+
+    .guide-links ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .guide-links a {
+      display: inline-block;
+      font-weight: 600;
+    }
+
+    @media (pointer: coarse) {
+      .guide-links a {
+        padding-block: 0.625rem;
+      }
     }
 
     .sources {

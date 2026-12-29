@@ -49,6 +49,18 @@ fuentes:
     medio: Krebs on Security
     fecha: "2016-01-15"
     tipo: prensa
+eventos:
+  - fecha: "2015-12-23"
+    descripcion: "Hyatt anunció que había identificado software malicioso en sus sistemas de pago y que había abierto una investigación."
+    fuente: https://newsroom.hyatt.com/news-releases?item=123450
+  - fecha: "2016-01-15"
+    descripcion: "Krebs on Security informó que, según Hyatt, la intrusión probablemente afectó a huéspedes de unos 250 hoteles en cerca de 50 países."
+    fuente: https://krebsonsecurity.com/2016/01/hyatt-card-breach-hit-250-hotels-in-50-nations/
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: realizado
+  ultima_novedad: "2016-01-15"
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

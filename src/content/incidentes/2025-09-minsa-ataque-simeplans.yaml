@@ -48,4 +48,10 @@ fuentes:
     medio: La Prensa
     fecha: 2026-04-19
     tipo: prensa
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2025-09-25"
+  nota: "El ministerio anunció que presentaría una denuncia ante el Ministerio Público. Las fuentes revisadas no confirman que se abriera una investigación."
 fecha_revision: 2026-12-18

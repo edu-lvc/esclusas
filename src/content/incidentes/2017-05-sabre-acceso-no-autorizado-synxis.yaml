@@ -57,6 +57,22 @@ fuentes:
     medio: Fiscalía General del Estado de Nueva York
     fecha: "2020-12-23"
     tipo: resolucion
+eventos:
+  - fecha: "2017-06-06"
+    descripcion: "Sabre comenzó a notificar a clientes y socios hoteleros, según su aviso público."
+    fuente: http://sabreconsumernotice.com/
+  - fecha: "2017-07-06"
+    descripcion: "Hard Rock Hotels & Casinos incluyó al Hard Rock Hotel Panama Megapolis entre las propiedades afectadas."
+    fuente: https://www.prnewswire.com/news-releases/hard-rock-hotels--casinos-notifies-guests-of-third-party-vendor-security-incident-300484079.html
+  - fecha: "2020-12-23"
+    descripcion: "La Fiscalía General de Nueva York anunció un acuerdo multiestatal con Sabre por 2.4 millones de dólares."
+    fuente: https://ag.ny.gov/press-release/2020/attorney-general-james-helps-secure-24-million-sabre-after-data-breach
+seguimiento:
+  investigacion: con_decision
+  sancion: acuerdo
+  aviso_afectados: realizado
+  ultima_novedad: "2020-12-23"
+  nota: "El acuerdo se alcanzó con fiscalías estatales de Estados Unidos, no con una autoridad panameña."
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

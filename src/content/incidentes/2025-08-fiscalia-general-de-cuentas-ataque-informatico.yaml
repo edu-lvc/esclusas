@@ -31,6 +31,11 @@ fuentes:
     medio: La Prensa
     fecha: 2025-08-25
     tipo: prensa
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2025-08-25"
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

@@ -70,4 +70,20 @@ fuentes:
     medio: The Irish Times
     fecha: "2025-03-13"
     tipo: prensa
+eventos:
+  - fecha: "2021-04-06"
+    descripcion: "Meta afirmó que los datos se extrajeron de perfiles antes de septiembre de 2019 y que no hubo una intrusión en sus sistemas."
+    fuente: https://about.fb.com/news/2021/04/facts-on-news-reports-about-facebook-data/
+  - fecha: "2022-11-28"
+    descripcion: "La Comisión de Protección de Datos de Irlanda anunció una multa de 265 millones de euros a Meta Platforms Ireland Limited."
+    fuente: https://www.dataprotection.ie/en/news-media/press-releases/data-protection-commission-announces-decision-in-facebook-data-scraping-inquiry
+  - fecha: "2025-03-13"
+    descripcion: "The Irish Times informó que el Tribunal de Apelación de Irlanda ordenó que el recurso de Meta continuara su trámite."
+    fuente: https://www.irishtimes.com/business/2025/03/13/meta-challenge-over-265m-fines-must-go-ahead-court-of-appeal-rules/
+seguimiento:
+  investigacion: con_decision
+  sancion: impuesta
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2025-03-13"
+  nota: "La sanción fue impuesta por la autoridad de Irlanda, no por una autoridad panameña. Meta la impugnó y, según los reportes de marzo de 2025, el recurso seguía en trámite."
 fecha_revision: "2026-12-29"

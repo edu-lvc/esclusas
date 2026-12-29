@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { loadValidatedCatalog } from '../../lib/catalog';
+import { buildJsonExport, plainRecords } from '../../lib/export';
+import { capitalize, countLabel, GRUPO_SECTOR_LABELS } from '../../lib/labels';
+import { reportUrl, sectorUrl } from '../../lib/routes';
+import { SECTOR_GROUPS, sectorGroupOf } from '../../lib/schemas';
+import { reportYears } from '../../lib/stats';
+
+const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
+const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
+const sectors = SECTOR_GROUPS.map((group) => ({
+  group,
+  entities: entidades.filter((entidad) => sectorGroupOf(entidad) === group).length,
+  incidents: catalog.incidentes.filter(({ entidad }) => sectorGroupOf(entidad) === group).length,
+}))
+  .filter(({ entities }) => entities > 0)
+  .toSorted((a, b) => b.incidents - a.incidents);
+const years = reportYears(incidentes);
+---
+
+<BaseLayout
+  title="Sectores"
+  description="Incidentes de seguridad y filtraciones de datos en Panamá agrupados por sector: gobierno, salud, comercio y otros."
+>
+  <h1>Sectores</h1>
+  <p class="lead">Los incidentes del registro, agrupados por la actividad de la entidad afectada.</p>
+
+  <section class="section">
+    <h2>Todos los sectores</h2>
+    {
+      sectors.length === 0 ? (
+        <p>Aún no hay entidades registradas.</p>
+      ) : (
+        <ul>
+          {sectors.map(({ group, entities, incidents }) => (
+            <li>
+              <a href={sectorUrl(group)}>{capitalize(GRUPO_SECTOR_LABELS[group])}</a>:{' '}
+              {countLabel(incidents, 'incidente', 'incidentes')} en {countLabel(entities, 'entidad', 'entidades')}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+
+  {
+    years.length > 0 && (
+      <section class="section">
+        <h2>Informes anuales</h2>
+        <ul>
+          {years.map((year) => (
+            <li>
+              <a href={reportUrl(year)}>Panamá {year}: el año en incidentes</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

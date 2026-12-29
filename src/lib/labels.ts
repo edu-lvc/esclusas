@@ -7,7 +7,7 @@
  *
  * This module must not import `astro:content`.
  */
-import type { Entidad, Incidente } from './schemas.ts';
+import type { Entidad, Incidente, SectorGroup, Seguimiento } from './schemas.ts';
 
 export const ESTADO_LABELS: Record<Incidente['estado'], string> = {
   confirmado: 'confirmado',
@@ -52,6 +52,35 @@ export const TIPO_FUENTE_LABELS: Record<Incidente['fuentes'][number]['tipo'], st
   prensa: 'prensa',
   resolucion: 'resolución',
   investigacion: 'investigación',
+};
+
+export const GRUPO_SECTOR_LABELS: Record<SectorGroup, string> = {
+  gobierno: 'gobierno',
+  salud: 'salud',
+  educacion: 'educación',
+  comercio: 'comercio',
+  servicios_juridicos: 'servicios jurídicos',
+  tecnologia: 'tecnología',
+  turismo: 'turismo y viajes',
+  transporte: 'transporte',
+  otros: 'otros sectores',
+};
+
+export const INVESTIGACION_LABELS: Record<Seguimiento['investigacion'], string> = {
+  abierta: 'abierta',
+  con_decision: 'con decisión de una autoridad',
+  sin_constancia: 'sin constancia en las fuentes revisadas',
+};
+
+export const SANCION_LABELS: Record<Seguimiento['sancion'], string> = {
+  impuesta: 'sanción impuesta',
+  acuerdo: 'acuerdo con autoridades',
+  sin_constancia: 'sin constancia en las fuentes revisadas',
+};
+
+export const AVISO_LABELS: Record<Seguimiento['aviso_afectados'], string> = {
+  realizado: 'la entidad avisó a las personas afectadas o publicó un aviso para ellas',
+  sin_constancia: 'sin constancia en las fuentes revisadas',
 };
 
 export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

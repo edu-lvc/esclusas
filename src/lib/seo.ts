@@ -7,8 +7,9 @@
  * both workerd prerendering and direct Node tests can load it.
  */
 import type { ExportedIncident } from './export.ts';
-import { entityUrl, filterUrlsOf, incidentUrl, ROUTES } from './routes.ts';
-import type { Entidad, Incidente } from './schemas.ts';
+import { entityUrl, filterUrlsOf, incidentUrl, publicationYear, reportUrl, ROUTES, sectorUrl } from './routes.ts';
+import { sectorGroupOf, type Entidad, type Incidente } from './schemas.ts';
+import { reportYears } from './stats.ts';
 
 export const SITE_NAME = 'Esclusas';
 export const SITE_LANGUAGE = 'es-PA';
@@ -163,7 +164,11 @@ export function buildDatasetJsonLd({ site, actualizado }: DatasetJsonLdInput): J
 }
 
 /** `Report` structured data for `/incidente/[id]/`. */
-export function buildIncidentJsonLd(incidente: ExportedIncident, site: string | URL | undefined): JsonLdObject {
+export function buildIncidentJsonLd(
+  incidente: ExportedIncident,
+  site: string | URL | undefined,
+  image: string = DEFAULT_OG_IMAGE_PATH,
+): JsonLdObject {
   const canonical = absoluteUrl(incidentUrl(incidente.id), site);
   const about: Record<string, unknown> = {
     '@type': 'Organization',
@@ -187,7 +192,7 @@ export function buildIncidentJsonLd(incidente: ExportedIncident, site: string | 
     dateModified: incidente.fecha_revision,
     author: publisherReference(site),
     publisher: publisherReference(site),
-    image: absoluteUrl(DEFAULT_OG_IMAGE_PATH, site),
+    image: absoluteUrl(image, site),
     about,
     citation: incidente.fuentes.map((fuente) => fuente.url),
     isAccessibleForFree: true,
@@ -213,7 +218,7 @@ export function buildBreadcrumbJsonLd(
   };
 }
 
-export type SitemapEntity = Pick<Entidad, 'id' | 'tipo'>;
+export type SitemapEntity = Pick<Entidad, 'id' | 'tipo' | 'grupo_sector'>;
 export type SitemapIncident = Pick<
   Incidente,
   'id' | 'entidad_id' | 'fecha_publicacion' | 'riesgo' | 'datos_expuestos' | 'fecha_revision'
@@ -224,6 +229,7 @@ const CATALOG_INDEX_ROUTES: readonly string[] = [
   ROUTES.incidents,
   ROUTES.entities,
   ROUTES.openData,
+  ROUTES.sectors,
 ];
 
 function recordLaterDate(map: Map<string, string>, url: string, date: string): void {
@@ -239,9 +245,10 @@ function recordLaterDate(map: Map<string, string>, url: string, date: string): v
  *
  * - Incident pages use their own `fecha_revision`.
  * - Entity and filter pages use the latest `fecha_revision` among matching incidents.
- * - Catalog listing pages (`/`, `/incidentes/`, `/entidades/`, `/datos/`) use
+ * - Sector pages and annual reports use the latest one among their incidents.
+ * - Catalog listing pages (`/`, `/incidentes/`, `/entidades/`, `/datos/`, `/sectores/`) use
  *   the latest `fecha_revision` across the catalog.
- * - Static editorial pages (`/criterios/`, `/declaracion/`) and entities with
+ * - Static editorial pages (`/criterios/`, `/declaracion/`, `/que-hacer/`) and entities with
  *   no incidents are omitted so no artificial build timestamp is fabricated.
  */
 export function buildSitemapLastmodMap(
@@ -253,6 +260,7 @@ export function buildSitemapLastmodMap(
   if (incidentes.length === 0) return lastmodByUrl;
 
   const entidadesById = new Map(entidades.map((entidad) => [entidad.id, entidad]));
+  const years = new Set(reportYears(incidentes));
   let latestCatalogRevision: string | undefined;
 
   for (const incidente of incidentes) {
@@ -264,8 +272,12 @@ export function buildSitemapLastmodMap(
     recordLaterDate(lastmodByUrl, absoluteUrl(incidentUrl(incidente.id), site), rev);
     recordLaterDate(lastmodByUrl, absoluteUrl(entityUrl(incidente.entidad_id), site), rev);
 
+    const year = publicationYear(incidente);
+    if (years.has(year)) recordLaterDate(lastmodByUrl, absoluteUrl(reportUrl(year), site), rev);
+
     const entidad = entidadesById.get(incidente.entidad_id);
     if (!entidad) continue;
+    recordLaterDate(lastmodByUrl, absoluteUrl(sectorUrl(sectorGroupOf(entidad)), site), rev);
     const filterUrls = filterUrlsOf({
       fecha_publicacion: incidente.fecha_publicacion,
       riesgo: incidente.riesgo,

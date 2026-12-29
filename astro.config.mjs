@@ -62,6 +62,29 @@ function esclusasEntityLogosPlugin() {
   };
 }
 
+const VIRTUAL_OG_ID = 'virtual:esclusas-og';
+
+/** Lists the social preview images in public/og/, read on the build host for the same reason as the logos. */
+function esclusasOgImagesPlugin() {
+  let publicDir = join(process.cwd(), 'public');
+
+  return {
+    name: 'esclusas-og-images',
+    configResolved(config) {
+      publicDir = config.publicDir;
+    },
+    resolveId(id) {
+      return id === VIRTUAL_OG_ID ? `\0${VIRTUAL_OG_ID}` : null;
+    },
+    load(id) {
+      if (id !== `\0${VIRTUAL_OG_ID}`) return null;
+      const dir = join(publicDir, 'og');
+      const files = existsSync(dir) ? readdirSync(dir).filter((file) => file.endsWith('.png')).sort() : [];
+      return `export const OG_IMAGE_FILES = Object.freeze(${JSON.stringify(files)});\n`;
+    },
+  };
+}
+
 export default defineConfig({
   site: SITE_URL,
   output: 'static',
@@ -77,7 +100,7 @@ export default defineConfig({
     inlineStylesheets: 'never',
   },
   vite: {
-    plugins: [esclusasEntityLogosPlugin()],
+    plugins: [esclusasEntityLogosPlugin(), esclusasOgImagesPlugin()],
     build: {
       assetsInlineLimit: 0,
     },

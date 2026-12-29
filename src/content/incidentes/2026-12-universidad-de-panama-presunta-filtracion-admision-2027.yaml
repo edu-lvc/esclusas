@@ -31,3 +31,8 @@ fuentes:
     fecha: "2026-12-29"
     tipo: prensa
 fecha_revision: "2026-12-29"
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-12-29"

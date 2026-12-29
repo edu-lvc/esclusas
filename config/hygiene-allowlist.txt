@@ -17,3 +17,4 @@
 # allowlisted either. Blank lines and lines starting with "#" are ignored.
 
 src/pages/criterios.astro|contacto@esclusas.org|Public contact mailbox for corrections and right of reply
+src/pages/que-hacer.astro|protecciondedatos@antai.gob.pa|Institutional mailbox that the ANTAI publishes for data protection complaints

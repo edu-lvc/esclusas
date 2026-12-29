@@ -27,4 +27,9 @@ fuentes:
     medio: La Prensa
     fecha: 2026-04-15
     tipo: prensa
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: realizado
+  ultima_novedad: "2026-04-15"
 fecha_revision: 2026-12-17

@@ -16,9 +16,9 @@ import {
   RIESGO_LABELS,
   TIPO_ENTIDAD_LABELS,
 } from '../lib/labels';
-import { entityTypeFilterUrl, exposedDataFilterUrl, riskFilterUrl, yearFilterUrl } from '../lib/routes';
+import { entityTypeFilterUrl, exposedDataFilterUrl, reportUrl, riskFilterUrl, ROUTES, yearFilterUrl } from '../lib/routes';
 import { RISK_LEVELS, type Incidente } from '../lib/schemas';
-import { summarizeIncidents, type Count } from '../lib/stats';
+import { reportYears, summarizeIncidents, type Count } from '../lib/stats';
 
 interface Props {
   /** Every incident of the catalog: at least one. */
@@ -26,6 +26,7 @@ interface Props {
 }
 
 const { statuses, risks, years, entityTypes, exposedData, undrawnData } = summarizeIncidents(Astro.props.incidentes);
+const [reportYear] = reportYears(Astro.props.incidentes);
 
 const STATUS_NAMES: Record<Incidente['estado'], [singular: string, plural: string]> = {
   confirmado: ['confirmado', 'confirmados'],
@@ -179,6 +180,10 @@ const tableGroups = [
 </div>
 
 <div class="charts-foot" data-charts-foot>
+  <p>
+    {reportYear && <Fragment>Consulte también el <a href={reportUrl(reportYear)}>informe de {reportYear}</a> o los <a href={ROUTES.sectors}>incidentes por sector</a>.</Fragment>}
+    {!reportYear && <Fragment>Consulte también los <a href={ROUTES.sectors}>incidentes por sector</a>.</Fragment>}
+  </p>
   <p>
     Se cuentan los incidentes documentados por Esclusas según su fecha de publicación. No son todos los que ocurrieron. El último año puede estar incompleto.
   </p>
