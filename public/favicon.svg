@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <title>Esclusas</title>
-  <rect x="1" y="1" width="38" height="38" rx="9" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
-  <g transform="translate(3 7) scale(0.77)">
-    <path fill="none" stroke="#072357" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M3 11q2.5-3 5 0t5 0 5 0h3.5M21.5 4v20H25q2.5-3 5 0t5 0 5 0"/>
-    <circle cx="27.5" cy="14.5" r="2.8" fill="#c8102e"/>
+  <rect width="32" height="32" rx="7" fill="#072357"/>
+  <g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#ffffff" d="M21.5 6H8.25L5 16L8.25 26H21.5"/>
+    <path stroke="#7cc4fa" d="M21.5 11H11.9L10.3 16L11.9 21H21.5"/>
+    <path stroke="#ff5a6e" d="M17 16H26.5"/>
   </g>
 </svg>

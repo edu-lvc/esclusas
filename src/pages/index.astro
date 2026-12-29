@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
 import EntityDirectory from '../components/EntityDirectory.astro';
 import HomeCharts from '../components/HomeCharts.astro';
 import IncidentList from '../components/IncidentList.astro';
@@ -28,7 +29,7 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
 >
   <section class="search-hero">
     <div class="hero-brand">
-      <img class="hero-mark" src="/esclusas-mark.svg" alt="" width="60" height="44" />
+      <BrandMark class="hero-mark" size={76} draw />
       <h1 class="hero-title">Esclusas</h1>
       <p class="hero-sub">Filtraciones de datos en Panamá</p>
     </div>
@@ -204,25 +205,6 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
       display: flex;
       flex-direction: column;
       align-items: center;
-    }
-
-    .hero-mark {
-      display: block;
-      width: 4rem;
-      height: 4rem;
-      padding: 0.4375rem;
-      border-radius: 0.875rem;
-      object-fit: contain;
-    }
-
-    :global(:root[data-theme='dark']) .hero-mark {
-      background: var(--logo-plate);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :global(:root:not([data-theme='light'])) .hero-mark {
-        background: var(--logo-plate);
-      }
     }
 
     .hero-title {

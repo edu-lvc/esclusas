@@ -27,10 +27,6 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   ! Speculation-Rules
 
-/esclusas-mark.svg
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-  ! Speculation-Rules
-
 /favicon.svg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   ! Speculation-Rules

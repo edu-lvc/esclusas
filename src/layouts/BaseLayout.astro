@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import typefaceUrl from '../fonts/radio-canada-latin.woff2?url';
+import BrandMark from '../components/BrandMark.astro';
 import CountryFlag from '../components/CountryFlag.astro';
 import noJsStylesUrl from '../styles/no-js.css?url';
 import themeInitUrl from '../scripts/theme-init.js?url';
@@ -125,7 +126,7 @@ const isSectionActive = (prefixes: readonly string[]) => prefixes.some((prefix) 
     <header class="site-header">
       <div class="frame site-header-inner">
         <a class="brand" href={ROUTES.home} aria-current={pathname === ROUTES.home ? 'page' : undefined}>
-          <img src="/esclusas-mark.svg" alt="" width="28" height="20" />
+          <BrandMark size={30} />
           <span>{SITE_NAME}</span>
         </a>
         <div class="site-header-actions">
@@ -333,24 +334,6 @@ const isSectionActive = (prefixes: readonly string[]) => prefixes.some((prefix) 
       line-height: 1;
       letter-spacing: -0.02em;
       text-decoration: none;
-    }
-
-    .brand img {
-      width: 1.875rem;
-      height: 1.875rem;
-      padding: 0.25rem;
-      border-radius: 0.4375rem;
-      object-fit: contain;
-    }
-
-    :root[data-theme='dark'] .brand img {
-      background: var(--logo-plate);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme='light']) .brand img {
-        background: var(--logo-plate);
-      }
     }
 
     .site-header-actions {

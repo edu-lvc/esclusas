@@ -1,0 +1,102 @@
+---
+/**
+ * Brand mark: a lock chamber seen from above, which forms an E, and in red what gets out.
+ * The back of the E is the mitre gate of the original Canal locks: two leaves that close
+ * in a V pointing at the high water, at the usual 18 degrees.
+ *
+ * It is inline, not an <img>, so its strokes follow the theme and can move.
+ * `public/favicon.svg` is the same drawing with one wall less, for 16 pixels.
+ */
+interface Props {
+  size: number;
+  /** Draws the mark stroke by stroke when the page loads. */
+  draw?: boolean;
+  class?: string;
+}
+
+const { size, draw = false, class: className } = Astro.props;
+---
+
+<svg class:list={['brand-mark', { draw }, className]} viewBox="0 0 72 72" width={size} height={size} aria-hidden="true">
+  <path pathLength="1" d="M58 6H15.25L5.5 36L15.25 66H58"></path>
+  <path pathLength="1" d="M58 14H21.25L14.1 36L21.25 58H58"></path>
+  <path pathLength="1" class="water" d="M58 22H27.25L22.7 36L27.25 50H58"></path>
+  <path pathLength="1" class="leak" d="M37 36H67"></path>
+</svg>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .brand-mark {
+      display: block;
+      flex: none;
+      fill: none;
+      stroke: var(--navy);
+      stroke-width: 4.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .water {
+      stroke: var(--blue);
+    }
+
+    .leak {
+      stroke: var(--crimson);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      /*
+       * One dash covers the whole stroke and repeats every 2.4 lengths, so offsets 0 and 2.4 look the same.
+       * Going from 2.4 to 0 sends the stroke out through its end while the next one comes in behind it.
+       */
+      .draw path,
+      .leak {
+        stroke-dasharray: 1 1.4;
+        stroke-dashoffset: 2.4;
+      }
+
+      .draw path {
+        animation: brand-draw 0.8s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+      }
+
+      .draw path:nth-child(2) {
+        animation-delay: 0.1s;
+      }
+
+      .draw path:nth-child(3) {
+        animation-delay: 0.2s;
+      }
+
+      .draw .leak {
+        animation-duration: 0.6s;
+        animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+        animation-delay: 0.85s;
+      }
+
+      @media (hover: hover) {
+        .leak {
+          transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .brand-mark:hover .leak,
+        :global(a:hover) > .brand-mark .leak {
+          stroke-dashoffset: 0;
+        }
+      }
+    }
+
+    @media (forced-colors: active) {
+      .brand-mark path {
+        stroke: CanvasText;
+      }
+    }
+
+    @keyframes brand-draw {
+      from {
+        stroke-dashoffset: 3.42;
+      }
+    }
+  }
+</style>

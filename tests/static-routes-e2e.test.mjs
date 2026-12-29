@@ -1543,7 +1543,7 @@ test('the built site serves every static route without JavaScript, under a stric
         '/datos/: copy button must copy the exact CC BY 4.0 attribution line',
       );
 
-      // Header theme toggle: follows system scheme by default, overrides on click, persists across navigation/reload, and updates brand plates.
+      // Header theme toggle: follows system scheme by default, overrides on click, persists across navigation/reload, and recolors the brand mark.
       await open(strict, '/');
       const lightToggle = strict.locator('[data-theme-toggle]');
       assert.equal(await lightToggle.isVisible(), true, 'Theme toggle must be visible with JavaScript');
@@ -1585,14 +1585,14 @@ test('the built site serves every static route without JavaScript, under a stric
         'Dark override must switch page background to dark token',
       );
       assert.equal(
-        await strict.evaluate(() => getComputedStyle(document.querySelector('.brand img')).backgroundColor),
-        'rgb(255, 255, 255)',
-        'Dark override must apply light logo plate to header brand mark',
+        await strict.evaluate(() => getComputedStyle(document.querySelector('.brand svg path')).stroke),
+        'rgb(226, 232, 240)',
+        'Dark override must draw the header brand mark in the light ink',
       );
       assert.equal(
-        await strict.evaluate(() => getComputedStyle(document.querySelector('.hero-mark')).backgroundColor),
-        'rgb(255, 255, 255)',
-        'Dark override must apply light logo plate to home hero mark',
+        await strict.evaluate(() => getComputedStyle(document.querySelector('.hero-mark path')).stroke),
+        'rgb(226, 232, 240)',
+        'Dark override must draw the home hero mark in the light ink',
       );
 
       // Persisted dark override survives cross-page navigation and reload.
@@ -1611,7 +1611,7 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.equal(await strict.evaluate(() => localStorage.getItem('esclusas-theme')), 'light');
       await strict.evaluate(() => localStorage.removeItem('esclusas-theme'));
 
-      // Dark OS preference can also be overridden to light mode, removing dark-mode logo plates.
+      // Dark OS preference can also be overridden to light mode, which also recolors the brand mark.
       const darkOverrideContext = await browser.newContext({ colorScheme: 'dark' });
       const darkOverridePage = await darkOverrideContext.newPage();
       await open(darkOverridePage, '/');
@@ -1630,14 +1630,14 @@ test('the built site serves every static route without JavaScript, under a stric
         'Light override on dark OS must render light background',
       );
       assert.equal(
-        await darkOverridePage.evaluate(() => getComputedStyle(document.querySelector('.brand img')).backgroundColor),
-        'rgba(0, 0, 0, 0)',
-        'Light override on dark OS must remove dark-mode logo plate from header mark',
+        await darkOverridePage.evaluate(() => getComputedStyle(document.querySelector('.brand svg path')).stroke),
+        'rgb(7, 35, 87)',
+        'Light override on dark OS must draw the header brand mark in navy',
       );
       assert.equal(
-        await darkOverridePage.evaluate(() => getComputedStyle(document.querySelector('.hero-mark')).backgroundColor),
-        'rgba(0, 0, 0, 0)',
-        'Light override on dark OS must remove dark-mode logo plate from hero mark',
+        await darkOverridePage.evaluate(() => getComputedStyle(document.querySelector('.hero-mark path')).stroke),
+        'rgb(7, 35, 87)',
+        'Light override on dark OS must draw the home hero mark in navy',
       );
       await darkOverridePage.reload({ waitUntil: 'load' });
       assert.equal(await darkOverridePage.locator('html').getAttribute('data-theme'), 'light', 'Light override must persist after reload');
@@ -1646,6 +1646,19 @@ test('the built site serves every static route without JavaScript, under a stric
         'rgb(255, 255, 255)',
       );
       await darkOverrideContext.close();
+
+      // The hero mark draws itself on load, and stays still for visitors who ask for reduced motion.
+      for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]]) {
+        const motionContext = await browser.newContext({ reducedMotion });
+        const motionPage = await motionContext.newPage();
+        await open(motionPage, '/');
+        const strokes = await motionPage.evaluate(() =>
+          [...document.querySelectorAll('.hero-mark path')].map((path) => getComputedStyle(path).animationName !== 'none'),
+        );
+        assert.ok(strokes.length > 0, 'Expected strokes in the home hero mark');
+        assert.ok(strokes.every((animated) => animated === moves), `Hero mark animation with reduced motion "${reducedMotion}"`);
+        await motionContext.close();
+      }
 
       // Re-open / for the inline CSP control test below.
       await open(strict, '/');
