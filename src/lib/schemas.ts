@@ -29,6 +29,22 @@ export const EXPOSED_DATA_CATEGORIES = [
   // The sources do not say whether personal data was affected, or which: always alone.
   'por_confirmar',
 ] as const;
+/** Broad sectors that group the free-text `sector` of the entities for the pages under /sectores/. */
+export const SECTOR_GROUPS = [
+  'gobierno',
+  'salud',
+  'comercio',
+  'servicios_juridicos',
+  'tecnologia',
+  'turismo',
+  'transporte',
+  'otros',
+] as const;
+/** Investigation of the incident by a public authority, as of the latest known development. */
+export const INVESTIGATION_STATUSES = ['abierta', 'con_decision', 'sin_constancia'] as const;
+export const SANCTION_STATUSES = ['impuesta', 'acuerdo', 'sin_constancia'] as const;
+/** Whether the entity warned the people affected. */
+export const NOTICE_STATUSES = ['realizado', 'sin_constancia'] as const;
 export const SOURCE_TYPES = ['oficial', 'prensa', 'resolucion', 'investigacion'] as const;
 
 /** Hosts accepted in `url_archivo`. Subdomains are not accepted. */
@@ -219,6 +235,22 @@ export const correccionSchema = z.strictObject({
   descripcion: text(),
 });
 
+/** A dated development of the case. `fuente` repeats the url of one of the `fuentes` of the incident. */
+export const eventoSchema = z.strictObject({
+  fecha: isoDate,
+  descripcion: text(),
+  fuente: z.string(),
+});
+
+/** What is known to have happened after the incident. "sin_constancia" means that no reviewed source says so. */
+export const seguimientoSchema = z.strictObject({
+  investigacion: z.enum(INVESTIGATION_STATUSES),
+  sancion: z.enum(SANCTION_STATUSES),
+  aviso_afectados: z.enum(NOTICE_STATUSES),
+  ultima_novedad: isoDate,
+  nota: text().optional(),
+});
+
 export const entidadSchema = z.strictObject({
   id: slug,
   nombre: shortText(),
@@ -226,6 +258,7 @@ export const entidadSchema = z.strictObject({
   nombres_anteriores: z.array(text()).optional(),
   tipo: z.enum(ENTITY_TYPES),
   sector: shortText(),
+  grupo_sector: z.enum(SECTOR_GROUPS).optional(),
 });
 
 export const incidenteSchema = z.strictObject({
@@ -254,9 +287,16 @@ export const incidenteSchema = z.strictObject({
   respuesta_entidad: text(),
   recomendaciones: text(),
   fuentes: z.array(fuenteSchema).min(1),
+  eventos: z.array(eventoSchema).min(1).optional(),
+  seguimiento: seguimientoSchema.optional(),
   fecha_revision: isoDate,
   correcciones: z.array(correccionSchema).optional(),
 });
 
 export type Entidad = z.infer<typeof entidadSchema>;
 export type Incidente = z.infer<typeof incidenteSchema>;
+export type Seguimiento = z.infer<typeof seguimientoSchema>;
+export type SectorGroup = (typeof SECTOR_GROUPS)[number];
+
+/** An entity without `grupo_sector` belongs to "otros", so that no entity is left out. */
+export const sectorGroupOf = (entidad: Pick<Entidad, 'grupo_sector'>): SectorGroup => entidad.grupo_sector ?? 'otros';

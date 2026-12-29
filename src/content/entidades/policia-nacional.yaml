@@ -2,3 +2,4 @@ id: policia-nacional
 nombre: Policía Nacional
 tipo: publica
 sector: seguridad pública
+grupo_sector: gobierno

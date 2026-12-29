@@ -63,6 +63,18 @@ fuentes:
     medio: ECO TV
     fecha: 2026-07-08
     tipo: prensa
+eventos:
+  - fecha: "2026-07-03"
+    descripcion: "La Estrella de Panamá publicó que el administrador de la AIG confirmó la extracción de datos de usuarios del sistema."
+    fuente: https://www.laestrella.com.pa/economia/golpe-cibernetico-en-el-registro-de-beneficiarios-finales-y-la-uaf-aig-aclara-impacto-BI23812993
+  - fecha: "2026-07-08"
+    descripcion: "ECO TV publicó que, según el administrador de la AIG, se vulneraron credenciales de usuarios externos y no la información financiera sensible."
+    fuente: https://www.ecotvpanama.com/aig-advierte-aumento-300-ciberataques-y-refuerza-la-seguridad-del-estado-n6084558
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-07-08"
 fecha_revision: 2026-12-29
 correcciones:
   - fecha: 2026-12-23

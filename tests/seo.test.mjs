@@ -25,6 +25,7 @@ const ENTIDAD_A = {
   siglas: 'AA',
   tipo: 'publica',
   sector: 'gobierno central',
+  grupo_sector: 'gobierno',
 };
 
 const ENTIDAD_B = {
@@ -259,12 +260,21 @@ describe('SEO helpers: JSON-LD serialization, Schema.org builders, and sitemap l
     assert.deepEqual([...mapA.entries()].sort(), [...mapB.entries()].sort(), 'Map must be order-independent');
 
     // Catalog-wide listing pages use the latest revision across all incidents.
-    for (const path of ['/', '/incidentes/', '/entidades/', '/datos/']) {
+    for (const path of ['/', '/incidentes/', '/entidades/', '/datos/', '/sectores/']) {
       assert.equal(mapA.get(`https://esclusas.org${path}`), '2026-03-20', path);
     }
     // Static editorial pages omit lastmod.
     assert.equal(mapA.has('https://esclusas.org/criterios/'), false);
     assert.equal(mapA.has('https://esclusas.org/declaracion/'), false);
+    assert.equal(mapA.has('https://esclusas.org/que-hacer/'), false);
+    // Sector pages use their own incidents; an entity without grupo_sector belongs to "otros".
+    assert.equal(mapA.get('https://esclusas.org/sectores/gobierno/'), '2026-03-20');
+    assert.equal(mapA.get('https://esclusas.org/sectores/otros/'), '2026-02-10');
+    assert.equal(mapA.has('https://esclusas.org/sectores/salud/'), false);
+    // A year with too few incidents has no annual report.
+    assert.equal(mapA.has('https://esclusas.org/informe/2026/'), false);
+    const busyYear = Array.from({ length: 5 }, (_, index) => ({ ...plainIncidents[1], id: `2026-02-n${index}`, fecha_revision: `2026-04-0${index + 1}` }));
+    assert.equal(buildSitemapLastmodMap([ENTIDAD_A], busyYear, SITE).get('https://esclusas.org/informe/2026/'), '2026-04-05');
     // Incident pages use their exact fecha_revision.
     assert.equal(mapA.get('https://esclusas.org/incidente/2025-05-alpha-portal/'), '2025-06-01');
     assert.equal(mapA.get('https://esclusas.org/incidente/2026-02-alpha-correo/'), '2026-03-20');

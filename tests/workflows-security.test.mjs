@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { parse } from 'yaml';
 
 const WORKFLOWS_DIR = join(resolve(import.meta.dirname, '..'), '.github', 'workflows');
-const WORKFLOW_FILES = ['validate.yml', 'deploy.yml', 'links.yml'];
+const WORKFLOW_FILES = ['validate.yml', 'deploy.yml', 'links.yml', 'candidates.yml'];
 const PINNED_ACTION = /^[^\s@]+@[0-9a-f]{40}$/;
 const EXPRESSION = /\$\{\{([\s\S]*?)\}\}/g;
 // Any use of the secrets context in an expression: secrets.NAME, secrets['NAME'], or toJSON(secrets).
@@ -107,6 +107,7 @@ test('deploy.yml deploys main only, from a build job without secrets to the prod
     '.github/PULL_REQUEST_TEMPLATE.md',
     '.github/workflows/validate.yml',
     '.github/workflows/links.yml',
+    '.github/workflows/candidates.yml',
   ]);
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
@@ -127,8 +128,8 @@ test('deploy.yml deploys main only, from a build job without secrets to the prod
   assert.doesNotMatch(text, ACCOUNT_ID, 'The Cloudflare account ID belongs in a secret, not in the workflow');
 });
 
-test('links.yml runs weekly, reads the code, writes issues only, scopes issue lookup to github-actions, and reads no secret', () => {
-  const { workflow } = load('links.yml');
+for (const file of ['links.yml', 'candidates.yml']) test(`${file} runs weekly, reads the code, writes issues only, scopes issue lookup to github-actions, and reads no secret`, () => {
+  const { workflow } = load(file);
   assert.deepEqual(workflow.permissions, { contents: 'read', issues: 'write' });
   assert.deepEqual(sorted(triggersOf(workflow)), ['schedule', 'workflow_dispatch']);
   assert.deepEqual(secretsReadBy(workflow), []);

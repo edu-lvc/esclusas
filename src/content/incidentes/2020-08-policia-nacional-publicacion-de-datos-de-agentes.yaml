@@ -43,4 +43,20 @@ fuentes:
     medio: Crítica
     fecha: 2023-07-22
     tipo: prensa
+eventos:
+  - fecha: "2021-01-14"
+    descripcion: "Telemetro informó que la fiscalía imputó cargos a un hombre por delitos contra la seguridad informática."
+    fuente: https://www.telemetro.com/nacionales/2021/01/14/imputan-cargos-dictan-seguridad-informatica/3639004.html
+  - fecha: "2021-07-09"
+    descripcion: "Crítica informó que una jueza de garantías elevó la investigación a causa compleja."
+    fuente: https://www.critica.com.pa/nacional/elevan-causa-compleja-hackeo-policia-y-meduca-407165
+  - fecha: "2023-07-22"
+    descripcion: "Crítica informó que un tribunal de juicio declaró no culpable al acusado."
+    fuente: https://www.critica.com.pa/nacional/no-culpable-acusado-de-hackear-meduca-y-policia-450907
+seguimiento:
+  investigacion: con_decision
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2023-07-22"
+  nota: "El tribunal declaró no culpable al acusado por fallas en la prueba pericial, sin confirmar ni descartar la autenticidad de los datos."
 fecha_revision: "2026-12-18"

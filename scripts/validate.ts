@@ -19,6 +19,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import type { ZodType } from 'astro/zod';
 import { loadAllowlist, scanText } from '../src/lib/hygiene.ts';
+import { ogImageFile } from '../src/lib/og-key.ts';
 import { checkCatalog, panamaToday, type CatalogRecord } from '../src/lib/rules.ts';
 import { entidadSchema, incidenteSchema, type Entidad, type Incidente } from '../src/lib/schemas.ts';
 import { listRecordFiles, parseRecord, type ParsedRecord } from '../src/lib/yaml-loader.ts';
@@ -192,6 +193,15 @@ if (recordsAreValid && unarchived.length > 0) {
   console.log(
     `validate: note: ${unarchived.length} of ${incidentes.length} incidentes have at least one source without url_archivo`,
   );
+}
+
+// Non-blocking reminder: these incidents are shared with the image of the site until `pnpm og` runs.
+const withoutImage = incidentes.filter(({ data }) => {
+  const entidad = entidades.find((entity) => entity.data.id === data.entidad_id)?.data;
+  return entidad && !existsSync(join(ROOT, 'public', 'og', ogImageFile({ ...data, entidad })));
+});
+if (recordsAreValid && withoutImage.length > 0) {
+  console.log(`validate: note: ${withoutImage.length} of ${incidentes.length} incidentes have no up-to-date social image (run pnpm og)`);
 }
 
 if (problems.length > 0) {

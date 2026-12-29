@@ -95,6 +95,34 @@ fuentes:
     medio: ICIJ
     fecha: "2026-12-29"
     tipo: investigacion
+eventos:
+  - fecha: "2016-04-11"
+    descripcion: "El Ministerio Público acudió a las oficinas de la firma, según La Prensa."
+    fuente: https://www.prensa.com/impresa/panorama/Fiscalia-acude-firma-supuesto-hackeo_0_4459054132.html
+  - fecha: "2016-04-22"
+    descripcion: "El fiscal especializado afirmó que, tras tres inspecciones, no había indicios de un ataque externo, según La Prensa."
+    fuente: https://www.prensa.com/impresa/panorama/evidencias-hackeo_0_4467303271.html
+  - fecha: "2016-10-31"
+    descripcion: "La vista fiscal concluyó que la información no se obtuvo mediante la comisión de un delito y solicitó un sobreseimiento provisional."
+    fuente: https://www.prensa.com/impresa/panorama/hackeo-firma-Mossack-Fonseca_0_4916508414.html
+  - fecha: "2018-03-14"
+    descripcion: "La firma anunció el cierre de sus operaciones, según Telemetro."
+    fuente: https://www.telemetro.com/nacionales/2018/03/14/mossack-fonseca-oficinas-liquidacion-personal/1178123.html
+  - fecha: "2024-06-28"
+    descripcion: "El ICIJ informó que las 28 personas juzgadas por presunto blanqueo de capitales fueron absueltas en un proceso que no juzgó la filtración."
+    fuente: https://www.icij.org/investigations/panama-papers/panama-papers-trial-concludes-with-all-defendants-absolved-of-money-laundering-charge/
+  - fecha: "2026-08-10"
+    descripcion: "El Tribunal Superior de Liquidación de Causas Penales confirmó la absolución en el proceso por presunto blanqueo de capitales, que no juzgó la filtración, según La Prensa."
+    fuente: https://www.prensa.com/judiciales/tribunal-superior-confirma-el-cierre-de-los-casos-panama-papers-y-lava-jato/
+  - fecha: "2026-11-24"
+    descripcion: "Un juzgado civil condenó en primera instancia a dos aseguradoras a pagar más de 32 millones de dólares a sociedades vinculadas con la firma por la negativa de cobertura de sus pólizas."
+    fuente: https://www.laestrella.com.pa/panama/nacional/tribunal-condena-a-assa-a-pagar-32-millones-por-caso-mossack-fonseca-BH27750472
+seguimiento:
+  investigacion: con_decision
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-11-24"
+  nota: "Existen dos pronunciamientos con valoraciones distintas sobre el origen de la salida de los archivos: la vista fiscal penal de 2016 y la sentencia civil de primera instancia de 2026, que puede ser apelada. La absolución de 2024 se refiere al presunto blanqueo de capitales, no a la filtración."
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

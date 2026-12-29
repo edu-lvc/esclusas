@@ -7,8 +7,9 @@ import HelpTip from '../../components/HelpTip.astro';
 import IncidentList from '../../components/IncidentList.astro';
 import { loadValidatedCatalog } from '../../lib/catalog';
 import { buildJsonExport, plainRecords } from '../../lib/export';
-import { capitalize, countLabel, TIPO_ENTIDAD_LABELS } from '../../lib/labels';
-import { entityTypeFilterUrl, ROUTES } from '../../lib/routes';
+import { capitalize, countLabel, GRUPO_SECTOR_LABELS, TIPO_ENTIDAD_LABELS } from '../../lib/labels';
+import { entityTypeFilterUrl, ROUTES, sectorUrl } from '../../lib/routes';
+import { sectorGroupOf } from '../../lib/schemas';
 import { buildBreadcrumbJsonLd } from '../../lib/seo';
 
 export const getStaticPaths = (async () => {
@@ -71,7 +72,9 @@ const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbs, Astro.site, Astro.ur
       <dt>Tipo de entidad</dt>
       <dd><a href={entityTypeFilterUrl(entidad.tipo)}>{capitalize(TIPO_ENTIDAD_LABELS[entidad.tipo])}</a></dd>
       <dt>Sector</dt>
-      <dd>{capitalize(entidad.sector)}</dd>
+      <dd>
+        {capitalize(entidad.sector)} (<a href={sectorUrl(sectorGroupOf(entidad))}>ver {GRUPO_SECTOR_LABELS[sectorGroupOf(entidad)]}</a>)
+      </dd>
       <dt>Incidentes documentados</dt>
       <dd>
         <span class="badges">

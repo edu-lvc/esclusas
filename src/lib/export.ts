@@ -137,6 +137,13 @@ const CSV_COLUMNS: readonly (readonly [name: string, value: (row: ResolvedIncide
   ['fuente_principal_url', ({ incidente }) => incidente.fuentes[0]?.url],
   ['fecha_revision', ({ incidente }) => incidente.fecha_revision],
   ['correcciones_total', ({ incidente }) => incidente.correcciones?.length ?? 0],
+  // Added after the first release: new columns go last, so that readers by position keep working.
+  ['entidad_grupo_sector', ({ entidad }) => entidad.grupo_sector],
+  ['eventos_total', ({ incidente }) => incidente.eventos?.length ?? 0],
+  ['seguimiento_investigacion', ({ incidente }) => incidente.seguimiento?.investigacion],
+  ['seguimiento_sancion', ({ incidente }) => incidente.seguimiento?.sancion],
+  ['seguimiento_aviso_afectados', ({ incidente }) => incidente.seguimiento?.aviso_afectados],
+  ['seguimiento_ultima_novedad', ({ incidente }) => incidente.seguimiento?.ultima_novedad],
 ];
 
 // Spreadsheets need the byte order mark to read the file as UTF-8.
@@ -231,5 +238,61 @@ export function buildRssData(
         ),
       })),
     customData: `<language>es-PA</language>${lastBuildDate}`,
+  };
+}
+
+/** The updates feed keeps this many entries, newest first. */
+export const UPDATES_RSS_ITEM_LIMIT = 50;
+
+/**
+ * Fragment identifiers for dated entries of a record: "evento-2026-04-18", then
+ * "evento-2026-04-18-2" for a second one on the same day. They depend on the date
+ * and not on the position, so adding an entry on another day never changes a published link.
+ */
+export function datedAnchors(prefix: 'evento' | 'correccion', entries: readonly { fecha: string }[]): string[] {
+  const seen = new Map<string, number>();
+  return entries.map(({ fecha }) => {
+    const count = (seen.get(fecha) ?? 0) + 1;
+    seen.set(fecha, count);
+    return count === 1 ? `${prefix}-${fecha}` : `${prefix}-${fecha}-${count}`;
+  });
+}
+
+/** Developments and corrections of the records already published: what `buildRssData` does not announce. */
+export function buildUpdatesRssData(
+  entidades: readonly Entidad[],
+  incidentes: readonly Incidente[],
+  options: ExportOptions,
+): RssData {
+  const { site, customData } = buildRssData(entidades, incidentes, options);
+  const updates = resolveIncidents(entidades, incidentes, options).flatMap(({ incidente, entidad, url }) => {
+    const name = entidad.siglas || entidad.nombre;
+    const entriesOf = (kind: 'evento' | 'correccion', label: string, entries: readonly { fecha: string; descripcion: string }[]) => {
+      const anchors = datedAnchors(kind, entries);
+      return entries.map(({ fecha, descripcion }, index) => ({
+        fecha,
+        item: {
+          title: `${label} en ${name}: ${incidente.titulo}`,
+          link: `${url}#${anchors[index]}`,
+          pubDate: panamaNoon(fecha),
+          description: escapeHtml(descripcion),
+        },
+      }));
+    };
+    return [
+      ...entriesOf('evento', 'Novedad', incidente.eventos ?? []),
+      ...entriesOf('correccion', 'Corrección', incidente.correcciones ?? []),
+    ];
+  });
+
+  return {
+    title: 'Esclusas: novedades y correcciones',
+    description: 'Novedades de los casos y correcciones de las fichas publicadas por Esclusas.',
+    site,
+    items: updates
+      .toSorted((a, b) => (a.fecha !== b.fecha ? (a.fecha < b.fecha ? 1 : -1) : a.item.link < b.item.link ? -1 : 1))
+      .slice(0, UPDATES_RSS_ITEM_LIMIT)
+      .map(({ item }) => item),
+    customData,
   };
 }

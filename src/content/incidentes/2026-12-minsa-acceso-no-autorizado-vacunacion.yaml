@@ -62,6 +62,18 @@ fuentes:
     medio: Telemetro
     fecha: 2026-12-10
     tipo: prensa
+eventos:
+  - fecha: "2026-12-10"
+    descripcion: "El Ministerio Público confirmó una investigación de oficio, según TVN."
+    fuente: https://www.tvn-2.com/nacionales/ministerio-publico-investiga-vulneracion-datos-minsa-fernandoboydgalindo_1_2274856.html
+  - fecha: "2026-12-10"
+    descripcion: "El ministro de Salud declaró que el sistema vulnerado era un programa antiguo que se tenía previsto reemplazar."
+    fuente: https://www.prensa.com/judiciales/que-datos-personales-pudieron-quedar-expuestos-tras-el-ataque-a-los-sistemas-del-minsa/
+seguimiento:
+  investigacion: abierta
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-12-10"
 fecha_revision: 2026-12-29
 correcciones:
   - fecha: 2026-12-29

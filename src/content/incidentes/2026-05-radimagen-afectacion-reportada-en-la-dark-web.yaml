@@ -35,6 +35,15 @@ fuentes:
     medio: La Estrella de Panamá
     fecha: "2026-12-10"
     tipo: prensa
+eventos:
+  - fecha: "2026-12-10"
+    descripcion: "La Estrella de Panamá volvió a mencionar el incidente, con base en el monitoreo de Soluciones Seguras."
+    fuente: https://www.laestrella.com.pa/panama/nacional/brecha-en-el-minsa-sistemas-viejos-y-riesgo-de-estafas-familiares-FI27949518
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-12-10"
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

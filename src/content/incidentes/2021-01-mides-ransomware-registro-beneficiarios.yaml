@@ -50,4 +50,16 @@ fuentes:
     medio: Día a Día (EFE)
     fecha: 2021-01-11
     tipo: prensa
+eventos:
+  - fecha: "2021-01-11"
+    descripcion: "El MIDES informó que el sistema seguía cifrado por atacantes que exigían un pago, según Telemetro."
+    fuente: https://www.telemetro.com/nacionales/2021/01/11/sistema-informatico-mides-sigue-secuestrado/3628105.html
+  - fecha: "2021-01-12"
+    descripcion: "La Prensa informó que la fiscalía especializada abrió una investigación tras la denuncia del ministerio."
+    fuente: https://www.prensa.com/impresa/panorama/abren-investigacion-por-denuncia-de-hackeo-en-el-mides/
+seguimiento:
+  investigacion: abierta
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2021-01-12"
 fecha_revision: 2026-12-29

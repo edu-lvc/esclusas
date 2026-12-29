@@ -38,6 +38,15 @@ fuentes:
     medio: TVN
     fecha: 2022-12-07
     tipo: prensa
+eventos:
+  - fecha: "2022-12-07"
+    descripcion: "TVN informó que se remitieron al menos 10 denuncias al Ministerio Público para su investigación."
+    fuente: https://www.tvn-2.com/nacionales/supuesta-venta-datos-css-escalar_1_2023555.html
+seguimiento:
+  investigacion: abierta
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2022-12-07"
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

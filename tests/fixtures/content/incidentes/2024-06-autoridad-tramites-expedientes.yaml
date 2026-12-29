@@ -34,6 +34,19 @@ fuentes:
     medio: Diario de Prueba
     fecha: 2024-06-13
     tipo: prensa
+eventos:
+  - fecha: 2024-06-12
+    descripcion: La autoridad ficticia publica un comunicado y cierra el acceso al servidor.
+    fuente: https://tramites.example.org/comunicados/2024-06-incidente-expedientes
+  - fecha: 2024-06-13
+    descripcion: La prensa informa de la apertura de una investigación administrativa.
+    fuente: https://diario.example.net/nacionales/exposicion-expedientes
+seguimiento:
+  investigacion: abierta
+  sancion: sin_constancia
+  aviso_afectados: realizado
+  ultima_novedad: 2024-06-13
+  nota: No consta el resultado de la investigación administrativa.
 fecha_revision: 2024-09-02
 correcciones:
   - fecha: 2024-07-01

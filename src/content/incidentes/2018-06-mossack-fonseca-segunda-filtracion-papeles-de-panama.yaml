@@ -43,4 +43,9 @@ fuentes:
     medio: El Espectador
     fecha: "2018-06-20"
     tipo: prensa
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2018-06-20"
 fecha_revision: "2026-12-29"

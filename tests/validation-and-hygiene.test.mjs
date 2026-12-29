@@ -553,6 +553,20 @@ describe('rules: cross-record catalog checks', () => {
     );
   });
 
+  it('keeps developments in order, reviewed, and tied to a source of the record', () => {
+    const entidades = [entityRecord('alfa')];
+    const fuente = 'https://example.org/a';
+    const rulesOf = (overrides) =>
+      checkCatalog(entidades, [incidentRecord('2026-03-alfa', { fuentes: [{ url: fuente }], ...overrides })], { today: TODAY }).map((issue) => issue.rule);
+    const base = incidentRecord('2026-03-alfa').data;
+    const { fecha_publicacion: start, fecha_revision: end } = base;
+    assert.deepEqual(rulesOf({ eventos: [{ fecha: start, fuente }, { fecha: end, fuente }], seguimiento: { ultima_novedad: end } }), []);
+    assert.deepEqual(rulesOf({ eventos: [{ fecha: start, fuente: 'https://example.org/otra' }] }), ['event-source-exists']);
+    assert.deepEqual(rulesOf({ eventos: [{ fecha: end, fuente }, { fecha: '2020-01-01', fuente }] }), ['date-coherence']);
+    assert.deepEqual(rulesOf({ eventos: [{ fecha: '2099-01-01', fuente }] }), ['date-coherence']);
+    assert.deepEqual(rulesOf({ seguimiento: { ultima_novedad: '2099-01-01' } }), ['date-coherence']);
+  });
+
   it('keeps corrections inside [fecha_publicacion, fecha_revision] and in non-decreasing order', () => {
     const entidades = [entityRecord('alfa')];
     const broken = [

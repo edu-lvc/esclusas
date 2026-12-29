@@ -1,0 +1,242 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { capitalize, DATOS_EXPUESTOS_LABELS } from '../lib/labels';
+import { exposedDataFilterUrl, ROUTES } from '../lib/routes';
+import { EXPOSED_DATA_CATEGORIES, type Incidente } from '../lib/schemas';
+
+type Category = Incidente['datos_expuestos'][number];
+
+// Public mailbox of the ANTAI for these complaints; config/hygiene-allowlist.txt allows it for this file.
+const ANTAI_MAILBOX = 'protecciondedatos@antai.gob.pa';
+
+const STEPS: Record<Category, { risk: string; steps: readonly string[] }> = {
+  cedula: {
+    risk: 'Con su nombre y su número de cédula, alguien puede intentar abrir créditos o contratar servicios a su nombre, o hacerse pasar por usted.',
+    steps: [
+      'Revise su historial de crédito y busque préstamos, tarjetas o consultas que no reconozca. Repita la revisión durante los meses siguientes.',
+      'Si encuentra una deuda que no es suya, reclame por escrito ante la empresa que la reportó y guarde una copia con la fecha.',
+      'No envíe fotos de su cédula por mensajería ni por correo a quien le escriba sin que usted lo haya buscado.',
+      'Si alguien usó su identidad, denúncielo ante el Ministerio Público.',
+    ],
+  },
+  salud: {
+    risk: 'Un historial médico puede usarse para extorsionar, discriminar o hacer creíble una estafa.',
+    steps: [
+      'Desconfíe de quien mencione sus diagnósticos, citas o medicamentos para pedirle dinero o más datos, aunque la información sea correcta.',
+      'Si lo extorsionan, no pague, conserve los mensajes y denuncie ante el Ministerio Público.',
+      'Pregunte por escrito a la institución qué datos suyos quedaron expuestos.',
+      'Avise a los familiares que comparten cobertura o expediente con usted: también pueden contactarlos.',
+    ],
+  },
+  financieros: {
+    risk: 'Los datos de una tarjeta o de una cuenta permiten hacer cargos o preparar un fraude a su medida.',
+    steps: [
+      'Llame a su banco al número que aparece en su tarjeta, explique lo ocurrido y pida bloquearla y reponerla.',
+      'Revise sus movimientos, incluidos los cargos pequeños, y active las alertas por cada operación.',
+      'Reclame de inmediato y por escrito los cargos que no reconozca, y guarde el número del reclamo.',
+      'Nunca comparta códigos de verificación ni claves: su banco no se los pedirá por teléfono ni por mensaje.',
+    ],
+  },
+  credenciales: {
+    risk: 'Quien tiene una contraseña suya la prueba también en su correo, su banco y sus redes.',
+    steps: [
+      'Cambie la contraseña del servicio afectado y la de cualquier otro donde usara la misma. Empiece por su correo electrónico.',
+      'Use una contraseña distinta en cada servicio. Un gestor de contraseñas le ayuda a recordarlas.',
+      'Active la verificación en dos pasos, de preferencia con una aplicación y no por mensaje de texto.',
+      'Cierre las sesiones abiertas y revise que nadie haya cambiado su correo o su teléfono de recuperación.',
+    ],
+  },
+  biometricos: {
+    risk: 'La huella o el rostro no se pueden cambiar como una contraseña.',
+    steps: [
+      'Pregunte a la entidad qué dato biométrico quedó expuesto, en qué formato y si estaba cifrado.',
+      'En los servicios importantes, active un segundo factor que no dependa de su huella ni de su rostro.',
+      'Desconfíe de videollamadas o audios que imiten a alguien conocido y confirme por otro medio antes de actuar.',
+      'Si la entidad ya no necesita ese dato, solicite su cancelación.',
+    ],
+  },
+  contacto: {
+    risk: 'Su teléfono, su correo o su dirección sirven para enviarle engaños que parecen legítimos.',
+    steps: [
+      'No abra enlaces ni adjuntos de mensajes inesperados. Entre al sitio oficial escribiendo usted la dirección.',
+      'Si le llaman en nombre de una institución, cuelgue y marque usted al número oficial.',
+      'Pida a su operadora de telefonía que proteja su línea contra cambios de SIM sin su presencia.',
+      'Avise a sus familiares, en especial a las personas mayores, de que podrían recibir llamadas falsas.',
+    ],
+  },
+  otros: {
+    risk: 'Pueden ser registros internos, trámites u otra información sobre usted.',
+    steps: [
+      'Pregunte por escrito a la entidad si sus datos están entre los afectados y cuáles son.',
+      'Desconfíe de mensajes que mencionen el incidente para pedirle datos, claves o pagos.',
+    ],
+  },
+  por_confirmar: {
+    risk: 'Las fuentes todavía no aclaran si hubo datos personales afectados o cuáles fueron.',
+    steps: [
+      'Pregunte por escrito a la entidad si sus datos están entre los afectados y cuáles son.',
+      'Mientras no haya una respuesta clara, siga las recomendaciones para datos de contacto y credenciales.',
+      'Consulte de nuevo la ficha: se actualiza cuando se conoce el alcance.',
+    ],
+  },
+};
+---
+
+<BaseLayout
+  title="Qué hacer si le afectó una filtración"
+  description="Guía para personas en Panamá: qué hacer según el dato expuesto, cómo preguntar a la entidad y cómo denunciar ante la ANTAI y el Ministerio Público."
+>
+  <h1>Qué hacer si le afectó una filtración</h1>
+  <p class="lead">
+    Pasos concretos según el dato que quedó expuesto, y las vías para exigir una respuesta o denunciar en Panamá.
+  </p>
+
+  <nav class="jump" aria-label="Datos expuestos">
+    <ul role="list">
+      {EXPOSED_DATA_CATEGORIES.map((category) => <li><a href={`#${category}`}>{capitalize(DATOS_EXPUESTOS_LABELS[category])}</a></li>)}
+      <li><a href="#entidad">Preguntar a la entidad</a></li>
+      <li><a href="#denunciar">Denunciar</a></li>
+    </ul>
+  </nav>
+
+  <section class="section">
+    <h2>Antes que nada</h2>
+    <ul>
+      <li>Confirme el incidente por los canales oficiales de la entidad o en <a href={ROUTES.incidents}>las fichas de este registro</a>.</li>
+      <li>No busque ni descargue los archivos filtrados, y no use sitios que ofrezcan comprobar su cédula o su contraseña.</li>
+      <li>Guarde capturas, correos y números de reclamo con su fecha. Le servirán como prueba.</li>
+    </ul>
+  </section>
+
+  {
+    EXPOSED_DATA_CATEGORIES.map((category) => (
+      <section class="section" id={category}>
+        <h2>{capitalize(DATOS_EXPUESTOS_LABELS[category])}</h2>
+        <p>{STEPS[category].risk}</p>
+        <ul>
+          {STEPS[category].steps.map((step) => (
+            <li>{step}</li>
+          ))}
+        </ul>
+        {category === 'cedula' && (
+          <p>
+            La <a href="https://www.superbancos.gob.pa/documentos/leyes_y_regulaciones/leyes/Ley_24-2002.pdf" rel="noopener noreferrer">Ley 24 de 2002</a>{' '}
+            reconoce su derecho a consultar su historial de crédito y a exigir que se corrija un dato falso o erróneo. En
+            Panamá puede consultarlo en <a href="https://apcexperian.com" rel="noopener noreferrer">APC Experian</a>.
+          </p>
+        )}
+        <p class="note">
+          <a href={exposedDataFilterUrl(category)}>Ver incidentes {category === 'por_confirmar' ? 'con' : 'que expusieron'} {DATOS_EXPUESTOS_LABELS[category]}</a>
+        </p>
+      </section>
+    ))
+  }
+
+  <section class="section" id="entidad">
+    <h2>Preguntar a la entidad</h2>
+    <p>
+      La Ley 81 de 2019 le permite pedir a quien trata sus datos que le informe qué tiene sobre usted, que lo corrija o que lo
+      cancele. Hágalo por escrito. Según la ANTAI, estos son los plazos máximos de respuesta:
+    </p>
+    <ul>
+      <li>Acceso, cancelación y portabilidad: 10 días hábiles.</li>
+      <li>Rectificación: 5 días hábiles.</li>
+      <li>Oposición: efecto inmediato, salvo motivos legítimos.</li>
+    </ul>
+    <p>
+      Además, cuando una violación de seguridad pone en riesgo datos personales, el responsable debe avisar a la ANTAI y a las
+      personas afectadas en un plazo de 72 horas, según los artículos 37 y 38 del Decreto Ejecutivo 285 de 2021{' '}
+      <a
+        href="https://www.telemetro.com/nacionales/antai-advierte-aumento-incidentes-ciberseguridad-y-llama-proteger-los-datos-personales-n6101118"
+        rel="noopener noreferrer">citados por la institución en diciembre de 2026</a
+      >.
+    </p>
+  </section>
+
+  <section class="section" id="denunciar">
+    <h2>Denunciar</h2>
+    <div class="subsection">
+      <h3>Ante la ANTAI, por el mal manejo de sus datos</h3>
+      <p>
+        La Autoridad Nacional de Transparencia y Acceso a la Información investiga y sanciona las infracciones a la Ley 81. No
+        necesita abogado ni acudir en persona. Puede presentar la denuncia por estas vías:
+      </p>
+      <ul>
+        <li>En línea, en <a href="https://cid.antai.gob.pa" rel="noopener noreferrer">ANTAI Smart CID</a>.</li>
+        <li>Por correo, a <a href={`mailto:${ANTAI_MAILBOX}`}>{ANTAI_MAILBOX}</a>.</li>
+        <li>En persona, en la sede principal: avenida del Prado, edificio 713, Balboa, Ancón.</li>
+      </ul>
+      <p>Incluya lo siguiente:</p>
+      <ul>
+        <li>Su nombre completo, cédula, domicilio, teléfono y correo electrónico.</li>
+        <li>Un relato detallado de los hechos.</li>
+        <li>Los datos que tenga de la entidad o persona denunciada.</li>
+        <li>Las pruebas, o dónde se pueden obtener.</li>
+      </ul>
+      <p>
+        La denuncia la presenta la persona titular de los datos. Por una persona menor de edad pueden hacerlo sus padres,
+        tutores o representantes legales.
+      </p>
+      <p class="note">
+        Fuente: <a href="https://antai.gob.pa/preguntas-frecuentes-de-proteccion-de-datos-personales/" rel="noopener noreferrer">preguntas frecuentes de la ANTAI</a>, consultadas el 29 de diciembre de 2026.
+      </p>
+    </div>
+    <div class="subsection">
+      <h3>Ante el Ministerio Público, si hubo un delito</h3>
+      <p>
+        Acuda si suplantaron su identidad, lo estafaron o lo extorsionan. La denuncia se presenta en la Sección de Atención
+        Primaria de la sede más cercana a su residencia. Lleve sus datos, la fecha y el lugar de los hechos, y las
+        conversaciones, fotografías u otras pruebas que tenga.
+      </p>
+      <p class="note">
+        Fuente: <a href="https://ministeriopublico.gob.pa/denuncias/denuncia-del-delito-informatico/" rel="noopener noreferrer">denuncia de delito informático, Ministerio Público</a>, consultada el 29 de diciembre de 2026.
+      </p>
+    </div>
+  </section>
+
+  <p class="section note">
+    Esta guía es informativa y no sustituye la asesoría legal. Los trámites pueden cambiar: confírmelos en el sitio de cada
+    institución. Esclusas no recibe denuncias ni gestiona casos.
+  </p>
+</BaseLayout>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .jump ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1.75rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .jump a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.25rem;
+      padding-inline: 0.875rem;
+      border: 1px solid var(--border-control);
+      border-radius: 999px;
+      color: var(--navy);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    @media (hover: hover) {
+      .jump a:hover {
+        border-color: var(--navy);
+        background: var(--tint-strong);
+      }
+    }
+
+    @media (pointer: coarse) {
+      .jump a {
+        min-block-size: 2.75rem;
+      }
+    }
+  }
+</style>

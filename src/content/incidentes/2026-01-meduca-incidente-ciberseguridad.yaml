@@ -32,6 +32,15 @@ fuentes:
     medio: Crítica
     fecha: "2026-02-02"
     tipo: prensa
+eventos:
+  - fecha: "2026-02-02"
+    descripcion: "Crítica reportó que varias plataformas del ministerio seguían parcialmente fuera de operación."
+    fuente: https://www.critica.com.pa/nacional/se-cae-el-sistema-del-meduca-y-deja-en-el-aire-tramites-del-ano-escolar-2026-503928
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-02-02"
 fecha_revision: "2026-12-29"
 correcciones:
   - fecha: "2026-12-29"

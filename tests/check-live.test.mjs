@@ -35,8 +35,8 @@ const SECURITY_HEADERS = {
   'cross-origin-opener-policy': 'same-origin',
   'cross-origin-resource-policy': 'same-origin',
 };
-const HTML_ROUTES = ['/', '/entidades/', '/incidentes/', '/datos/', '/criterios/', '/declaracion/'];
-const DATA_ROUTES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml'];
+const HTML_ROUTES = ['/', '/entidades/', '/incidentes/', '/datos/', '/criterios/', '/declaracion/', '/que-hacer/', '/sectores/'];
+const DATA_ROUTES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml', '/actualizaciones.xml'];
 const NOT_FOUND = '/ruta-inexistente-esclusas-check/';
 const ALL_CHECKS = [
   ...HTML_ROUTES,
@@ -87,6 +87,7 @@ function productionResponse(path) {
     case '/datos/incidentes.csv':
       return data('text/csv; charset=utf-8', '\uFEFFid,url,entidad_id\r\n');
     case '/rss.xml':
+    case '/actualizaciones.xml':
       return data('application/rss+xml; charset=utf-8', '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel></channel></rss>');
     case '/speculation-rules.json':
       return {

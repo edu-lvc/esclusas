@@ -1,0 +1,122 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import CountBars from '../../components/CountBars.astro';
+import IncidentList from '../../components/IncidentList.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { loadValidatedCatalog } from '../../lib/catalog';
+import { buildJsonExport, plainRecords } from '../../lib/export';
+import { capitalize, countLabel, DATOS_EXPUESTOS_LABELS, GRUPO_SECTOR_LABELS, RIESGO_LABELS } from '../../lib/labels';
+import { entityUrl, exposedDataFilterUrl, filterSlug, ROUTES } from '../../lib/routes';
+import { SECTOR_GROUPS, sectorGroupOf } from '../../lib/schemas';
+import { buildBreadcrumbJsonLd } from '../../lib/seo';
+import { repeatEntities, summarizeIncidents } from '../../lib/stats';
+
+// Only the sectors with entities have a page.
+export const getStaticPaths = (async () => {
+  const { entidades } = plainRecords(await loadValidatedCatalog());
+  const used = new Set(entidades.map(sectorGroupOf));
+  return SECTOR_GROUPS.filter((group) => used.has(group)).map((group) => ({ params: { grupo: filterSlug(group) }, props: { group } }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { group } = Astro.props;
+const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
+const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
+const members = entidades
+  .filter((entidad) => sectorGroupOf(entidad) === group)
+  .toSorted((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+const matching = catalog.incidentes.filter(({ entidad }) => sectorGroupOf(entidad) === group);
+const { risks, exposedData, undrawnData } = summarizeIncidents(matching);
+const withoutCategory = undrawnData.reduce((total, { count }) => total + count, 0);
+const repeats = repeatEntities(matching);
+const label = GRUPO_SECTOR_LABELS[group];
+const title = `Incidentes por sector: ${label}`;
+const breadcrumbs = [
+  { label: 'Inicio', href: ROUTES.home },
+  { label: 'Sectores', href: ROUTES.sectors },
+  { label: capitalize(label) },
+] as const;
+---
+
+<BaseLayout
+  title={title}
+  description={`Incidentes de seguridad y filtraciones de datos documentados por Esclusas en Panamá. Sector de la entidad: ${label}.`}
+  jsonLd={buildBreadcrumbJsonLd(breadcrumbs, Astro.site, Astro.url.pathname)}
+>
+  <Breadcrumb items={breadcrumbs} />
+  <h1>{title}</h1>
+  <p class="lead">
+    {countLabel(matching.length, 'incidente documentado', 'incidentes documentados')} en {countLabel(members.length, 'entidad', 'entidades')}.
+  </p>
+
+  {
+    matching.length > 0 && (
+      <section class="section">
+        <h2>Patrones del sector</h2>
+        <div class="figures">
+          <CountBars
+            id="sector-riesgo"
+            title="Nivel de riesgo"
+            rows={risks.map(({ value, count }) => ({ label: capitalize(RIESGO_LABELS[value]), count }))}
+          />
+          {exposedData.length > 0 && (
+            <CountBars
+              id="sector-datos"
+              title="Datos expuestos"
+              rows={exposedData.map(({ value, count }) => ({
+                label: capitalize(DATOS_EXPUESTOS_LABELS[value]),
+                count,
+                href: exposedDataFilterUrl(value),
+              }))}
+            />
+          )}
+        </div>
+        <p class="note figures-note">
+          Un incidente se cuenta en cada tipo de dato que expuso.
+          {withoutCategory > 0 && ` En ${countLabel(withoutCategory, 'incidente', 'incidentes')} las fuentes no precisan una categoría principal.`}
+        </p>
+        {repeats.length > 0 && (
+          <Fragment>
+            <h3>Entidades con más de un incidente</h3>
+            <ul>
+              {repeats.map(({ entidad, count }) => (
+                <li>
+                  <a href={entityUrl(entidad.id)}>{entidad.nombre}</a>: {count} incidentes
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        )}
+      </section>
+    )
+  }
+
+  <section class="section">
+    <h2>Incidentes</h2>
+    <IncidentList incidentes={matching} emptyMessage="Este sector no tiene incidentes documentados." />
+  </section>
+
+  <section class="section">
+    <h2>Entidades del sector</h2>
+    <ul>
+      {members.map((entidad) => <li><a href={entityUrl(entidad.id)}>{entidad.nombre}</a></li>)}
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .figures {
+      display: grid;
+      gap: 2rem;
+    }
+
+    .figures-note {
+      margin-block: 1rem 1.75rem;
+    }
+  }
+</style>

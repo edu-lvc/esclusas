@@ -53,4 +53,14 @@ fuentes:
     medio: Ministerio Público
     fecha: "2021-10-04"
     tipo: oficial
+eventos:
+  - fecha: "2021-10-04"
+    descripcion: "La Procuraduría General de la Nación informó que analizaba el contenido de la información publicada."
+    fuente: https://ministeriopublico.gob.pa/comunicados/comunicado-al-pais/
+seguimiento:
+  investigacion: sin_constancia
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2021-10-04"
+  nota: "La Procuraduría informó que analizaba el contenido de lo publicado. Las fuentes revisadas no indican que se investigara la filtración."
 fecha_revision: "2026-12-29"

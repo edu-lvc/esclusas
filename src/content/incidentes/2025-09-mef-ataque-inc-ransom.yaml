@@ -63,4 +63,19 @@ fuentes:
     medio: La Prensa
     fecha: 2025-09-12
     tipo: prensa
+eventos:
+  - fecha: "2025-09-05"
+    descripcion: "El grupo INC Ransom incluyó al MEF entre sus víctimas en su sitio de filtraciones, según Newsroom Panama."
+    fuente: https://newsroompanama.com/2025/09/14/panama-ministry-of-economy-discloses-breach/
+  - fecha: "2025-09-11"
+    descripcion: "El ministro confirmó la extracción de documentos del Departamento de Asesoría Legal, que calificó de irrelevantes."
+    fuente: https://www.laestrella.com.pa/economia/mef-confirma-hackeo-a-su-sistema-y-sustraccion-de-documentos-GL15965003
+  - fecha: "2025-09-12"
+    descripcion: "La Prensa informó que la fiscalía especializada investiga el hecho."
+    fuente: https://www.prensa.com/judiciales/el-mef-admite-la-sustraccion-de-documentos-de-su-departamento-de-asesoria-legal-ya-una-fiscalia-investiga-el-ciberataque/
+seguimiento:
+  investigacion: abierta
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2025-09-12"
 fecha_revision: 2026-12-18

@@ -38,7 +38,9 @@ const BOM = String.fromCharCode(0xfeff);
 const CSV_HEADER =
   'id,url,entidad_id,entidad_nombre,entidad_siglas,entidad_tipo,entidad_sector,estado,tipo_incidente,' +
   'fecha_publicacion,fecha_incidente,riesgo,personas_afectadas,titulo,resumen,datos_expuestos,alcance_panama,' +
-  'fuentes_total,fuente_principal_url,fecha_revision,correcciones_total';
+  'fuentes_total,fuente_principal_url,fecha_revision,correcciones_total,' +
+  'entidad_grupo_sector,eventos_total,seguimiento_investigacion,seguimiento_sancion,seguimiento_aviso_afectados,' +
+  'seguimiento_ultima_novedad';
 const CSV_COLUMNS = CSV_HEADER.split(',');
 const FORMULA_TRIGGERS = ['=', '+', '-', '@', '\t', '\r'];
 const RSS_ELEMENTS = ['channel', 'description', 'guid', 'item', 'language', 'lastBuildDate', 'link', 'pubDate', 'rss', 'title'];
@@ -247,11 +249,12 @@ describe('export: pure builders for the open data files', () => {
   let buildJsonExport;
   let buildCsvExport;
   let buildRssData;
+  let buildUpdatesRssData;
   before(async () => {
-    ({ buildJsonExport, buildCsvExport, buildRssData } = await import('../src/lib/export.ts'));
+    ({ buildJsonExport, buildCsvExport, buildRssData, buildUpdatesRssData } = await import('../src/lib/export.ts'));
   });
 
-  const builders = () => [buildJsonExport, buildCsvExport, buildRssData];
+  const builders = () => [buildJsonExport, buildCsvExport, buildRssData, buildUpdatesRssData];
   const csvRows = (entidades, incidentes) => readCsv(buildCsvExport(entidades, incidentes, { site: SITE }));
   const renderFeed = async (entidades, incidentes) => (await rss(buildRssData(entidades, incidentes, { site: SITE }))).text();
 
@@ -361,7 +364,7 @@ describe('export: pure builders for the open data files', () => {
           '"autoridad-ficticia","Autoridad Ficticia de Datos","AFD","publica","gobierno central",' +
           '"confirmado","filtracion","2026-03-15","2026-03-10","critico",15000,' +
           '"Filtración de expedientes","Una base de datos quedó expuesta.","cedula|contacto",,' +
-          '2,"https://autoridad.example.org/comunicado","2026-03-20",1\r\n',
+          '2,"https://autoridad.example.org/comunicado","2026-03-20",1,,0,,,,\r\n',
       );
     });
 
@@ -423,6 +426,29 @@ describe('export: pure builders for the open data files', () => {
       const resumen = 'a=b+c-d@e';
       const [row] = csvRows([sampleEntidad()], [sampleIncidente({ resumen })]);
       assert.deepEqual(row.resumen, { value: resumen, quoted: true });
+    });
+  });
+
+  describe('buildUpdatesRssData', () => {
+    const evento = (fecha, descripcion = 'La fiscalía abre una investigación.') => ({ fecha, descripcion, fuente: 'https://diario.example.net/nota' });
+
+    it('merges developments and corrections, newest first, with a stable link to each one', () => {
+      const incidente = sampleIncidente({ eventos: [evento('2026-03-16'), evento('2026-03-18', 'Primera <b>'), evento('2026-03-18', 'Segunda')] });
+      const { items } = buildUpdatesRssData([sampleEntidad()], [incidente], { site: SITE });
+      assert.deepEqual(items.map(({ link }) => link.split('#')[1]), ['correccion-2026-03-20', 'evento-2026-03-18', 'evento-2026-03-18-2', 'evento-2026-03-16']);
+      assert.equal(items[0].title, 'Corrección en AFD: Filtración de expedientes');
+      assert.equal(items[1].title, 'Novedad en AFD: Filtración de expedientes');
+      assert.equal(items[1].description, 'Primera &lt;b&gt;');
+      assert.equal(items[1].pubDate.toISOString(), '2026-03-18T17:00:00.000Z');
+    });
+
+    it('keeps the 50 newest entries and is empty for a catalog without updates', () => {
+      const eventos = Array.from({ length: 60 }, (_, index) => evento(new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10)));
+      const incidente = omit(sampleIncidente({ eventos }), 'correcciones');
+      const { items } = buildUpdatesRssData([sampleEntidad()], [incidente], { site: SITE });
+      assert.equal(items.length, 50);
+      assert.ok(items[0].link.endsWith('#evento-2026-03-01'));
+      assert.deepEqual(buildUpdatesRssData([sampleEntidad()], [omit(sampleIncidente(), 'correcciones')], { site: SITE }).items, []);
     });
   });
 
@@ -691,10 +717,11 @@ const ROUTES = [
   { path: '/datos/incidentes.json', status: 200, contentType: 'application/json; charset=utf-8', cors: '*' },
   { path: '/datos/incidentes.csv', status: 200, contentType: 'text/csv; charset=utf-8', cors: '*' },
   { path: '/rss.xml', status: 200, contentType: 'application/rss+xml; charset=utf-8', cors: '*' },
+  { path: '/actualizaciones.xml', status: 200, contentType: 'application/rss+xml; charset=utf-8', cors: '*' },
   { path: '/ruta-inexistente', status: 404, contentType: 'text/html; charset=utf-8', cors: null },
 ];
 
-const EXPORT_FILES = ['datos/incidentes.json', 'datos/incidentes.csv', 'rss.xml'];
+const EXPORT_FILES = ['datos/incidentes.json', 'datos/incidentes.csv', 'rss.xml', 'actualizaciones.xml'];
 
 // One leak per published text format.
 const LEAKS = [
@@ -800,6 +827,12 @@ test('the built site serves the open data exports as static assets on workerd', 
           fuente_principal_url: incidente.fuentes[0].url,
           fecha_revision: incidente.fecha_revision,
           correcciones_total: (incidente.correcciones ?? []).length,
+          entidad_grupo_sector: entidad.grupo_sector,
+          eventos_total: (incidente.eventos ?? []).length,
+          seguimiento_investigacion: incidente.seguimiento?.investigacion,
+          seguimiento_sancion: incidente.seguimiento?.sancion,
+          seguimiento_aviso_afectados: incidente.seguimiento?.aviso_afectados,
+          seguimiento_ultima_novedad: incidente.seguimiento?.ultima_novedad,
         };
         assert.deepEqual(Object.keys(expected), CSV_COLUMNS);
         for (const column of CSV_COLUMNS) {
@@ -864,6 +897,29 @@ test('the built site serves the open data exports as static assets on workerd', 
       }
     });
 
+    await t.test('GET /actualizaciones.xml is a well-formed feed of the developments and corrections, newest first', async () => {
+      const bytes = await getBytes('/actualizaciones.xml');
+      assert.ok(bytes.equals(built['actualizaciones.xml']), 'Expected workerd to serve the built file unchanged');
+      const xml = bytes.toString('utf-8');
+      assertWellFormedXml(xml);
+      const expected = oracle.incidentes.flatMap((incidente) => [
+        ...(incidente.eventos ?? []).map((entry) => ({ ...entry, link: `${oracle.urlOf(incidente)}#evento-${entry.fecha}` })),
+        ...(incidente.correcciones ?? []).map((entry) => ({ ...entry, link: `${oracle.urlOf(incidente)}#correccion-${entry.fecha}` })),
+      ]);
+      assert.ok(expected.some(({ link }) => link.includes('#evento-')), 'Expected a fixture with developments');
+      const items = rssItems(xml);
+      assert.deepEqual(items.map((item) => item.link).sort(), expected.map((entry) => entry.link).sort());
+      const dates = items.map((item) => new Date(item.pubDate).getTime());
+      assert.deepEqual(dates, dates.toSorted((a, b) => b - a));
+
+      // Every link lands on an element of the record page.
+      for (const { link } of items) {
+        const { pathname, hash } = new URL(link);
+        const html = await (await get(pathname)).text();
+        assert.ok(html.includes(`id="${hash.slice(1)}"`), `Expected the target of ${link}`);
+      }
+    });
+
     await t.test('GET /datos/ presents the downloads, the counts, the license, and the field dictionary', async () => {
       const html = await (await get('/datos/')).text();
       assert.match(html, /<html lang="es-PA">/);
@@ -889,7 +945,7 @@ test('the built site serves the open data exports as static assets on workerd', 
       const glued = /[\p{L}\p{N},.;:]<(?:a|code)\b[^>]*>[^<]*/u.exec(html);
       assert.equal(glued, null, `Expected a space before the inline element in "${glued?.[0]}"`);
 
-      for (const href of ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml']) {
+      for (const href of ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml', '/actualizaciones.xml']) {
         assert.ok(html.includes(`href="${href}"`), `Expected a link to ${href}`);
       }
       assert.match(html, new RegExp(`<dt(?:\\s[^>]*)?>Entidades registradas</dt>\\s*<dd(?:\\s[^>]*)?>${oracle.entidades.length}</dd>`));
@@ -905,7 +961,14 @@ test('the built site serves the open data exports as static assets on workerd', 
       const live = JSON.parse(await (await get('/datos/incidentes.json')).text());
       const published = new Set([...Object.keys(live), ...CSV_COLUMNS]);
       for (const incidente of live.incidentes) {
-        const nested = [incidente, incidente.entidad, ...incidente.fuentes, ...(incidente.correcciones ?? [])];
+        const nested = [
+          incidente,
+          incidente.entidad,
+          ...incidente.fuentes,
+          ...(incidente.correcciones ?? []),
+          ...(incidente.eventos ?? []),
+          ...(incidente.seguimiento ? [incidente.seguimiento] : []),
+        ];
         for (const record of nested) Object.keys(record).forEach((key) => published.add(key));
       }
       const documented = new Set([...html.matchAll(/<code(?:\s[^>]*)?>([^<]+)<\/code>/g)].map(([, code]) => code));

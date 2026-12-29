@@ -68,6 +68,21 @@ fuentes:
     medio: La Estrella de Panamá
     fecha: 2026-07-09
     tipo: prensa
+eventos:
+  - fecha: "2026-04-17"
+    descripcion: "La Estrella de Panamá informó que accedió al sitio usado por el grupo atacante y constató datos de miles de asegurados."
+    fuente: https://www.laestrella.com.pa/panama/nacional/hackeo-masivo-en-la-css-expone-nombres-firmas-e-historial-medico-de-asegurados-PC21679565
+  - fecha: "2026-04-18"
+    descripcion: "La Procuraduría General de la Nación confirmó que mantiene dos investigaciones por delitos contra la seguridad informática en perjuicio de la CSS."
+    fuente: https://www.tvn-2.com/nacionales/judicial/ministerio-publico-mantiene-abierta-dos-investigaciones-ciberataque-caja-del-seguro-social_1_2236991.html
+  - fecha: "2026-05-11"
+    descripcion: "Panamá América publicó la postura de la AIG: la información sustraída en los casos recientes era de dominio público."
+    fuente: https://www.panamaamerica.com.pa/tecnologia/aig-data-confidencial-no-ha-sido-comprometida-1223130
+seguimiento:
+  investigacion: abierta
+  sancion: sin_constancia
+  aviso_afectados: sin_constancia
+  ultima_novedad: "2026-05-11"
 fecha_revision: 2026-12-23
 correcciones:
   - fecha: 2026-12-23

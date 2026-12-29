@@ -11,7 +11,7 @@
 export const STRICT_CORS_ORIGIN = 'https://example.org';
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-const HTML_ROUTES = ['/', '/entidades/', '/incidentes/', '/datos/', '/criterios/', '/declaracion/'];
+const HTML_ROUTES = ['/', '/entidades/', '/incidentes/', '/datos/', '/criterios/', '/declaracion/', '/que-hacer/', '/sectores/'];
 const JSON_SCHEMA_ID = 'esclusas/incidentes@1';
 const CSV_START = [0xef, 0xbb, 0xbf, ...new TextEncoder().encode('id,url,')];
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -146,15 +146,17 @@ const ROUTES: readonly RouteCheck[] = [
     securityHeaders: true,
     inspect: csvExportProblems,
   },
-  {
-    path: '/rss.xml',
-    status: [200],
-    contentType: 'application/rss+xml',
-    cors: 'wildcard',
-    speculationRules: 'none',
-    securityHeaders: true,
-    inspect: bodyContains('<rss'),
-  },
+  ...['/rss.xml', '/actualizaciones.xml'].map(
+    (path): RouteCheck => ({
+      path,
+      status: [200],
+      contentType: 'application/rss+xml',
+      cors: 'wildcard',
+      speculationRules: 'none',
+      securityHeaders: true,
+      inspect: bodyContains('<rss'),
+    }),
+  ),
   {
     path: '/speculation-rules.json',
     status: [200],
