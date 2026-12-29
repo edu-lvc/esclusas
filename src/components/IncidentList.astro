@@ -19,6 +19,8 @@ interface Props {
   emptyMessage: string;
   /** False on the profile of the entity itself, where each row shows only the incident title, without name or logo. */
   showEntity?: boolean;
+  /** Eager logos load with the page, so showing a hidden row later makes no request. */
+  logoLoading?: 'lazy' | 'eager';
   /** Heading tag inside each incident row so document outline stays sequential (h2 on /incidentes/, h3 under h2 sections). */
   headingLevel?: 2 | 3;
   /** Prefix for year heading ids so multiple timelines on one page stay unique. */
@@ -31,6 +33,7 @@ const {
   incidentes,
   emptyMessage,
   showEntity = true,
+  logoLoading = 'lazy',
   headingLevel = 3,
   idPrefix = 'anio',
   sortable = false,
@@ -97,7 +100,7 @@ const statusClassOf = (estado: ExportedIncident['estado']) => {
                       <span class="tl-rail" aria-hidden="true">
                         <span class="tl-level" />
                       </span>
-                      {showEntity && <EntityLogo entidad={entidad} loading="lazy" />}
+                      {showEntity && <EntityLogo entidad={entidad} loading={logoLoading} />}
                       <div class="tl-main">
                         <div class="tl-text">
                           <Heading>

@@ -22,6 +22,7 @@ export const ROUTES = {
   home: '/',
   incidents: '/incidentes/',
   entities: '/entidades/',
+  myEntities: '/mis-entidades/',
   declaration: '/declaracion/',
   criteria: '/criterios/',
   openData: '/datos/',

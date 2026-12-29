@@ -10,6 +10,7 @@
 | Directorio de entidades | [esclusas.org/entidades/](https://esclusas.org/entidades/) | Instituciones públicas, empresas privadas y multinacionales registradas. |
 | Cronología de incidentes | [esclusas.org/incidentes/](https://esclusas.org/incidentes/) | Historial de incidentes con filtros por año, riesgo, tipo de entidad y datos expuestos. |
 | Qué hacer si le afectó | [esclusas.org/que-hacer/](https://esclusas.org/que-hacer/) | Pasos según el dato expuesto y vías oficiales de reclamo. |
+| Mis entidades | [esclusas.org/mis-entidades/](https://esclusas.org/mis-entidades/) | Incidentes de las entidades que usted marque. La lista no sale de su navegador. |
 | Sectores | [esclusas.org/sectores/](https://esclusas.org/sectores/) | Incidentes por sector e informes anuales. |
 | Criterios editoriales | [esclusas.org/criterios/](https://esclusas.org/criterios/) | Reglas de inclusión, clasificación de riesgo, verificación y derecho a réplica. |
 | Declaración de independencia y privacidad | [esclusas.org/declaracion/](https://esclusas.org/declaracion/) | Principios editoriales, independencia y compromisos de privacidad. |
