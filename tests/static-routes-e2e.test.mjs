@@ -84,7 +84,7 @@ const DATO_TEXT = {
   por_confirmar: 'Alcance por confirmar',
 };
 
-const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/', '/que-hacer/', '/sectores/'];
+const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/', '/que-hacer/', '/sectores/', '/para-entidades/'];
 const MAIN_SECTIONS = ['/incidentes/', '/entidades/', '/que-hacer/', '/datos/', '/criterios/', '/declaracion/'];
 // The registers of other countries: brechas.es and the ones it lists. Each one shows its flag.
 const SISTER_REGISTERS = [
@@ -97,7 +97,7 @@ const SISTER_REGISTERS = [
   'https://datenlecks.ch/',
   'https://brechasuy.com/',
 ];
-const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
+const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/para-entidades/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
 const DATA_FILES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml', '/actualizaciones.xml'];
 const HOME_LATEST_LIMIT = 5;
 
@@ -555,7 +555,7 @@ test('the built site serves every static route without JavaScript, under a stric
       for (const route of ['/', '/incidentes/', '/entidades/', '/datos/', '/sectores/']) {
         assert.equal(entries.get(`${SITE}${route}`), isoStamp(oracle.actualizado), `${route}: sitemap lastmod`);
       }
-      for (const route of ['/criterios/', '/declaracion/', '/que-hacer/']) {
+      for (const route of ['/criterios/', '/declaracion/', '/que-hacer/', '/para-entidades/']) {
         assert.equal(entries.get(`${SITE}${route}`), undefined, `${route}: static page must omit sitemap lastmod`);
       }
       for (const incidente of oracle.incidentes) {
@@ -923,6 +923,12 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.equal(await page.locator('#aviso ol > li').count(), 5, 'Expected the five points of a breach notice');
       assert.ok((await hrefsOf(page.getByRole('navigation', { name: 'Datos expuestos' }).locator('a'))).includes('#aviso'));
       for (const dato of Object.keys(DATO_TEXT)) assert.equal(await page.locator(`[id="${dato}"]`).count(), 1, `Expected advice for ${dato}`);
+    });
+
+    await t.test('without JavaScript, the guide for entities lists what articles 37 and 38 of the decree require', async () => {
+      await open(page, '/para-entidades/');
+      assert.equal(await page.locator('[data-notice-points] > li').count(), 5, 'Article 37: contents of the notice');
+      assert.equal(await page.locator('[data-record-points] > li').count(), 4, 'Article 38: contents of the record');
     });
 
     await t.test('without JavaScript, each incident page shows the complete record', async () => {
