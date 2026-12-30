@@ -1982,7 +1982,9 @@ test('the built site serves every static route without JavaScript, under a stric
         assert.equal(await bubble.isVisible(), false, `Tooltip dismisses on Escape ${label}`);
         await trigger.click();
         assert.equal(await bubble.isVisible(), true, `Tooltip reopens ${label}`);
-        await touchPage.mouse.click(180, 120);
+        // Beside the text and away from the bubble, which may be anywhere: its place follows the scroll.
+        const { y: bubbleTop } = await bubble.boundingBox();
+        await touchPage.mouse.click(4, bubbleTop > 400 ? 200 : 700);
         assert.equal(await bubble.isVisible(), false, `Tooltip light-dismisses ${label}`);
         await touchContext.close();
       }
