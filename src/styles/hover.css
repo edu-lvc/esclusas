@@ -12,7 +12,7 @@
     transition: background-size 0.32s var(--ease-out);
   }
 
-  :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .mobile-menu-trigger, .help-tip-trigger) {
+  :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .mobile-menu-trigger, .help-tip-trigger, .chip) {
     transition:
       background-color 0.18s,
       border-color 0.18s,
@@ -21,20 +21,21 @@
       scale 0.16s var(--ease-out);
   }
 
-  :is(.copy-button, .jump a, .filter-toggle, .archive-link, .mobile-menu-trigger):active {
+  :is(.copy-button, .jump a, .filter-toggle, .archive-link, .mobile-menu-trigger, .chip):active {
     scale: 0.97;
   }
 
   .tl-item,
+  .sector-row,
   .search-hit {
     transition: background-color 0.18s;
   }
 
-  .tl-item:active {
+  :is(.tl-item, .sector-row):active {
     background: var(--band-hover);
   }
 
-  :is(.tl-item, .directory tr, .incident-entity-link) .entity-logo,
+  :is(.tl-item, .directory tr, .incident-entity-link, .chip, .sector-row) .entity-logo,
   .tl-level,
   .opens::after,
   .site-footer-sisters svg {
@@ -52,7 +53,7 @@
   @media (hover: hover) {
     .runs:hover,
     :is(a, button):hover > .runs,
-    :is(.tl-item, .directory tr, .column, .bar):hover .runs {
+    :is(.tl-item, .directory tr, .column, .bar, .sector-row):hover .runs {
       background-size: 100% 1.5px;
     }
 
@@ -60,18 +61,18 @@
       color: var(--navy);
     }
 
-    :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .help-tip-trigger):hover {
+    :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .help-tip-trigger, .chip):hover {
       border-color: var(--navy);
       background-color: var(--tint-strong);
       color: var(--navy);
       box-shadow: 0 0 0 0.1875rem var(--tint);
     }
 
-    .tl-item:hover {
+    :is(.tl-item, .sector-row):hover {
       background: var(--band);
     }
 
-    :is(.tl-item, .directory tr, .incident-entity-link):hover .entity-logo {
+    :is(.tl-item, .directory tr, .incident-entity-link, .chip, .sector-row):hover .entity-logo {
       scale: 1.1;
     }
 
@@ -81,6 +82,7 @@
       box-shadow: 0 0 0 2px var(--band);
     }
 
+    .opens.sector-row:hover::after,
     :is(.tl-item, .directory tr):hover .opens::after {
       border-color: var(--blue);
       translate: 0.3125rem;

@@ -937,6 +937,25 @@ test('the built site serves every static route without JavaScript, under a stric
         sorted((await hrefsOf(page.locator('main a'))).filter((href) => href.startsWith('/sectores/'))),
         sorted(oracle.sectors.map((sector) => sector.path)),
       );
+      // Each row draws its incidents by risk, on one scale for all the sectors.
+      const rows = await page.locator('[data-sector]').evaluateAll((items) =>
+        items.map((item) => ({
+          path: item.querySelector('a').getAttribute('href'),
+          width: parseFloat(item.querySelector('[data-mark]')?.getAttribute('width') ?? '0'),
+          risks: [...item.querySelectorAll('[data-risk]')].map((segment) => [segment.dataset.risk, Math.round(parseFloat(segment.getAttribute('width')))]),
+        })),
+      );
+      const incidentsOf = (path) => oracle.incidentes.filter(oracle.sectors.find((sector) => sector.path === path).matches);
+      const largest = Math.max(...rows.map(({ path }) => incidentsOf(path).length));
+      for (const { path, width, risks } of rows) {
+        const incidents = incidentsOf(path);
+        assert.ok(Math.abs(width - (incidents.length / largest) * 100) < 0.01, `${path}: a bar of ${width}% for ${incidents.length} of ${largest}`);
+        const expected = Object.keys(RIESGO_TEXT)
+          .map((riesgo) => [riesgo, incidents.filter((incidente) => incidente.riesgo === riesgo).length])
+          .filter(([, count]) => count > 0)
+          .map(([riesgo, count]) => [riesgo, Math.round((count / incidents.length) * 100)]);
+        assert.deepEqual(risks, expected, `${path}: risk levels`);
+      }
       for (const sector of oracle.sectors) {
         await open(page, sector.path);
         assert.deepEqual(await listedIncidents(page), oracle.incidentes.filter(sector.matches).map(incidentPath), sector.path);
@@ -1830,7 +1849,7 @@ test('the built site serves every static route without JavaScript, under a stric
           const { left, right } = document.querySelector(target).getBoundingClientRect();
           return { left: Math.round(left), right: Math.round(page.right - right), width: Math.round(right - left) };
         }, selector);
-      const isRegister = (route) => route === '/' || /^\/(entidades|incidentes)\//.test(route);
+      const isRegister = (route) => ['/', '/sectores/'].includes(route) || /^\/(entidades|incidentes)\//.test(route);
       const index = ui.getByRole('navigation', { name: 'En esta página' });
       const places = { register: new Set(), reading: new Set() };
       for (const route of oracle.routes) {

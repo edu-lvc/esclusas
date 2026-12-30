@@ -1,42 +1,77 @@
 ---
+import EntityLogo from '../../components/EntityLogo.astro';
+import RiskLegend from '../../components/RiskLegend.astro';
+import RiskMark from '../../components/RiskMark.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { loadValidatedCatalog } from '../../lib/catalog';
+import { spokenFigure } from '../../lib/charts';
 import { buildJsonExport, plainRecords } from '../../lib/export';
-import { capitalize, countLabel, GRUPO_SECTOR_LABELS } from '../../lib/labels';
-import { reportUrl, sectorUrl } from '../../lib/routes';
+import { capitalize, countLabel, formatNumber, GRUPO_SECTOR_LABELS } from '../../lib/labels';
+import { publicationYear, reportUrl, sectorUrl } from '../../lib/routes';
 import { SECTOR_GROUPS, sectorGroupOf } from '../../lib/schemas';
-import { reportYears } from '../../lib/stats';
+import { reportYears, summarizeIncidents } from '../../lib/stats';
+
+/** Logos of a row: more of them would push its bar away. */
+const LOGO_LIMIT = 5;
 
 const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
 const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
-const sectors = SECTOR_GROUPS.map((group) => ({
-  group,
-  entities: entidades.filter((entidad) => sectorGroupOf(entidad) === group).length,
-  incidents: catalog.incidentes.filter(({ entidad }) => sectorGroupOf(entidad) === group).length,
-}))
-  .filter(({ entities }) => entities > 0)
-  .toSorted((a, b) => b.incidents - a.incidents);
-const years = reportYears(incidentes);
+const sectors = SECTOR_GROUPS.map((group) => {
+  const matching = catalog.incidentes.filter(({ entidad }) => sectorGroupOf(entidad) === group);
+  const members = entidades.filter((entidad) => sectorGroupOf(entidad) === group);
+  const incidentsOf = (id: string) => matching.filter(({ entidad }) => entidad.id === id).length;
+  return {
+    group,
+    count: matching.length,
+    risks: summarizeIncidents(matching).risks,
+    members: members.toSorted((a, b) => incidentsOf(b.id) - incidentsOf(a.id) || a.nombre.localeCompare(b.nombre, 'es')),
+  };
+})
+  .filter(({ members }) => members.length > 0)
+  .toSorted((a, b) => b.count - a.count);
+const largest = Math.max(1, ...sectors.map(({ count }) => count));
+const reports = reportYears(incidentes).map((year) => ({
+  year,
+  count: incidentes.filter((incidente) => publicationYear(incidente) === year).length,
+}));
 ---
 
 <BaseLayout
   title="Sectores"
   description="Incidentes de seguridad y filtraciones de datos en Panamá agrupados por sector: gobierno, salud, comercio y otros."
+  wide
 >
-  <h1>Sectores</h1>
-  <p class="lead">Los incidentes del registro, agrupados por la actividad de la entidad afectada.</p>
-
-  <section class="section">
-    <h2>Todos los sectores</h2>
+  <section class="register-block">
+    <div class="section-bar">
+      <h1 class="section-title">
+        Sectores <span class="section-count">{formatNumber(sectors.length)}</span>
+      </h1>
+      {catalog.total > 0 && <RiskLegend risks={summarizeIncidents(catalog.incidentes).risks} linked />}
+    </div>
     {
       sectors.length === 0 ? (
-        <p>Aún no hay entidades registradas.</p>
+        <p class="empty">Aún no hay entidades registradas.</p>
       ) : (
-        <ul>
-          {sectors.map(({ group, entities, incidents }) => (
-            <li>
-              <a href={sectorUrl(group)}>{capitalize(GRUPO_SECTOR_LABELS[group])}</a>:{' '}
-              {countLabel(incidents, 'incidente', 'incidentes')} en {countLabel(entities, 'entidad', 'entidades')}
+        <ul class="sectors" role="list">
+          {sectors.map(({ group, count, risks, members }) => (
+            <li class="sector-row opens" data-sector>
+              <div class="sector-name">
+                <h2>
+                  <a href={sectorUrl(group)}>
+                    <span class="runs">{capitalize(GRUPO_SECTOR_LABELS[group])}</span>
+                  </a>
+                </h2>
+                <p>{countLabel(members.length, 'entidad', 'entidades')}</p>
+              </div>
+              <div class="sector-bar">
+                <span class="visually-hidden">{count > 0 ? spokenFigure({ count, risks }) : 'Sin incidentes documentados.'}</span>
+                {count > 0 && <RiskMark group={{ count, risks }} largest={largest} />}
+                <span class="figure" aria-hidden="true">{formatNumber(count)}</span>
+              </div>
+              <div class="sector-logos" aria-hidden="true">
+                {members.slice(0, LOGO_LIMIT).map((entidad) => <EntityLogo entidad={entidad} size={24} />)}
+                {members.length > LOGO_LIMIT && <span class="sector-more">+{members.length - LOGO_LIMIT}</span>}
+              </div>
             </li>
           ))}
         </ul>
@@ -45,13 +80,20 @@ const years = reportYears(incidentes);
   </section>
 
   {
-    years.length > 0 && (
-      <section class="section">
-        <h2>Informes anuales</h2>
-        <ul>
-          {years.map((year) => (
-            <li>
-              <a href={reportUrl(year)}>Panamá {year}: el año en incidentes</a>
+    reports.length > 0 && (
+      <section class="reports register-block">
+        <h2 class="section-title">Informes anuales</h2>
+        <ul class="sectors" role="list">
+          {reports.map(({ year, count }) => (
+            <li class="sector-row report-row opens">
+              <div class="sector-name">
+                <h3>
+                  <a href={reportUrl(year)}>
+                    <span class="runs">El año {year} en gráficas</span>
+                  </a>
+                </h3>
+                <p>{countLabel(count, 'incidente documentado', 'incidentes documentados')}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -59,3 +101,119 @@ const years = reportYears(incidentes);
     )
   }
 </BaseLayout>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .section-bar :global(.legend) {
+      margin: 0;
+    }
+
+    .sectors {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .sector-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 1fr) 11.5rem auto;
+      align-items: center;
+      gap: 0.75rem 1.5rem;
+      padding: 1rem 1.125rem 1rem 0.875rem;
+      border-radius: 0.625rem;
+    }
+
+    .sector-row + .sector-row {
+      border-block-start: 1px solid var(--rule);
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+
+    .report-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .sector-name :is(h2, h3) {
+      margin: 0;
+      color: var(--ink);
+      font-size: var(--text-md);
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .sector-name a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* The whole row opens the page of the sector. */
+    .sector-name a::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    .sector-name p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: var(--text-sm);
+    }
+
+    /* The padding leaves room for the figure after the longest bar. */
+    .sector-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      block-size: 1.25rem;
+      padding-inline-end: 2rem;
+    }
+
+    .sector-logos {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.3125rem;
+    }
+
+    .sector-more {
+      color: var(--ink-soft);
+      font-size: var(--text-sm);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reports {
+      margin-block-start: 3rem;
+      padding-block-start: 2.25rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .reports .section-title {
+      margin-block-end: 0.5rem;
+    }
+
+    @container main (inline-size < 52rem) {
+      .sector-row:not(.report-row) {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+      }
+
+      .sector-bar {
+        grid-row: 2;
+        grid-column: 1 / -1;
+      }
+    }
+
+    @container main (inline-size < 32rem) {
+      .sector-row {
+        padding-inline: 0 0.25rem;
+      }
+
+      .sector-logos :global(.entity-logo:nth-child(n + 4)),
+      .sector-more {
+        display: none;
+      }
+    }
+  }
+</style>

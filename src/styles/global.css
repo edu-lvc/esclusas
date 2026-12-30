@@ -515,6 +515,15 @@
     color: var(--ink-soft);
   }
 
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   /* The end of a row that opens a page. Drawn with borders: the CSP allows no data: images. */
   .opens::after {
     content: '';

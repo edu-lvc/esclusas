@@ -1,16 +1,18 @@
 ---
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
-import CountBars from '../../components/CountBars.astro';
+import EntityChip from '../../components/EntityChip.astro';
 import IncidentList from '../../components/IncidentList.astro';
+import RiskBars from '../../components/RiskBars.astro';
+import RiskLegend from '../../components/RiskLegend.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { loadValidatedCatalog } from '../../lib/catalog';
 import { buildJsonExport, plainRecords } from '../../lib/export';
-import { capitalize, countLabel, DATOS_EXPUESTOS_LABELS, GRUPO_SECTOR_LABELS, RIESGO_LABELS } from '../../lib/labels';
-import { entityUrl, exposedDataFilterUrl, filterSlug, ROUTES } from '../../lib/routes';
+import { capitalize, countLabel, DATOS_EXPUESTOS_LABELS, GRUPO_SECTOR_LABELS, TIPO_INCIDENTE_LABELS } from '../../lib/labels';
+import { filterSlug, ROUTES } from '../../lib/routes';
 import { SECTOR_GROUPS, sectorGroupOf } from '../../lib/schemas';
 import { buildBreadcrumbJsonLd } from '../../lib/seo';
-import { repeatEntities, summarizeIncidents } from '../../lib/stats';
+import { summarizeIncidents } from '../../lib/stats';
 
 // Only the sectors with entities have a page.
 export const getStaticPaths = (async () => {
@@ -28,9 +30,9 @@ const members = entidades
   .filter((entidad) => sectorGroupOf(entidad) === group)
   .toSorted((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 const matching = catalog.incidentes.filter(({ entidad }) => sectorGroupOf(entidad) === group);
-const { risks, exposedData, undrawnData } = summarizeIncidents(matching);
+const { risks, exposedData, undrawnData, attacks } = summarizeIncidents(matching);
 const withoutCategory = undrawnData.reduce((total, { count }) => total + count, 0);
-const repeats = repeatEntities(matching);
+const largestBar = Math.max(...[...exposedData, ...attacks].map(({ count }) => count));
 const label = GRUPO_SECTOR_LABELS[group];
 const title = `Incidentes por sector: ${label}`;
 const breadcrumbs = [
@@ -65,40 +67,27 @@ const sections =
     matching.length > 0 && (
       <section class="section" id="patrones">
         <h2>Patrones del sector</h2>
+        <RiskLegend risks={risks} />
         <div class="figures">
-          <CountBars
-            id="sector-riesgo"
-            title="Nivel de riesgo"
-            rows={risks.map(({ value, count }) => ({ label: capitalize(RIESGO_LABELS[value]), count }))}
-          />
           {exposedData.length > 0 && (
-            <CountBars
-              id="sector-datos"
+            <RiskBars
+              id="datos"
               title="Datos expuestos"
-              rows={exposedData.map(({ value, count }) => ({
-                label: capitalize(DATOS_EXPUESTOS_LABELS[value]),
-                count,
-                href: exposedDataFilterUrl(value),
-              }))}
+              bars={exposedData.map((bar) => ({ ...bar, label: capitalize(DATOS_EXPUESTOS_LABELS[bar.value]) }))}
+              largest={largestBar}
             />
           )}
+          <RiskBars
+            id="ataques"
+            title="Tipo de incidente"
+            bars={attacks.map((bar) => ({ ...bar, label: capitalize(TIPO_INCIDENTE_LABELS[bar.value]) }))}
+            largest={largestBar}
+          />
         </div>
         <p class="note figures-note">
           Un incidente se cuenta en cada tipo de dato que expuso.
           {withoutCategory > 0 && ` En ${countLabel(withoutCategory, 'incidente', 'incidentes')} las fuentes no precisan una categoría principal.`}
         </p>
-        {repeats.length > 0 && (
-          <Fragment>
-            <h3>Entidades con más de un incidente</h3>
-            <ul>
-              {repeats.map(({ entidad, count }) => (
-                <li>
-                  <a href={entityUrl(entidad.id)}>{entidad.nombre}</a>: {count} incidentes
-                </li>
-              ))}
-            </ul>
-          </Fragment>
-        )}
       </section>
     )
   }
@@ -110,8 +99,8 @@ const sections =
 
   <section class="section" id="entidades">
     <h2>Entidades del sector</h2>
-    <ul>
-      {members.map((entidad) => <li><a href={entityUrl(entidad.id)}>{entidad.nombre}</a></li>)}
+    <ul class="chips" role="list">
+      {members.map((entidad) => <li><EntityChip entidad={entidad} /></li>)}
     </ul>
   </section>
 </BaseLayout>
@@ -123,10 +112,11 @@ const sections =
     .figures {
       display: grid;
       gap: 2rem;
+      margin-block-start: 1.25rem;
     }
 
     .figures-note {
-      margin-block: 1rem 1.75rem;
+      margin-block-start: 1rem;
     }
   }
 </style>

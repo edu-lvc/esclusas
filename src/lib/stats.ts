@@ -10,6 +10,7 @@ import { publicationYear, type FilterableIncident } from './routes.ts';
 import {
   ENTITY_TYPES,
   EXPOSED_DATA_CATEGORIES,
+  INCIDENT_TYPES,
   INCIDENT_STATUSES,
   INVESTIGATION_STATUSES,
   NOTICE_STATUSES,
@@ -18,7 +19,7 @@ import {
   type Incidente,
 } from './schemas.ts';
 
-type CountableIncident = FilterableIncident & Pick<Incidente, 'estado'>;
+type CountableIncident = FilterableIncident & Pick<Incidente, 'estado' | 'tipo_incidente'>;
 
 export interface Count<Value extends string> {
   value: Value;
@@ -68,6 +69,7 @@ export function summarizeIncidents(incidents: readonly CountableIncident[]) {
       return { value: year, count: items.length, risks: countRisks(items) };
     }),
     entityTypes: groupBy(incidents, ENTITY_TYPES, ({ entidad }, value) => entidad.tipo === value),
+    attacks: groupBy(incidents, INCIDENT_TYPES, ({ tipo_incidente }, value) => tipo_incidente === value),
     exposedData: groupBy(
       incidents,
       EXPOSED_DATA_CATEGORIES.filter((category) => !UNDRAWN_CATEGORIES.some((undrawn) => undrawn === category)),

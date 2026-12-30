@@ -12,8 +12,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { countByMonth, repeatEntities, reportYears, summarizeFollowUp, summarizeIncidents } from '../src/lib/stats.ts';
 
-const incident = (fecha_publicacion, riesgo, tipo, datos_expuestos, estado = 'confirmado') => ({
+const incident = (fecha_publicacion, riesgo, tipo, datos_expuestos, estado = 'confirmado', tipo_incidente = 'ransomware') => ({
   fecha_publicacion,
+  tipo_incidente,
   riesgo,
   estado,
   datos_expuestos,
@@ -63,6 +64,7 @@ describe('summarizeIncidents', () => {
       entityTypes: [],
       exposedData: [],
       undrawnData: [],
+      attacks: [],
     });
   });
 });
