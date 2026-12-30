@@ -1,0 +1,49 @@
+---
+import type { ExportedIncident } from '../lib/export';
+import { buildRequestLetter } from '../lib/request-letter';
+import { ROUTES } from '../lib/routes';
+import CopyButton from './CopyButton.astro';
+
+interface Props {
+  incidente: ExportedIncident;
+}
+
+const { incidente } = Astro.props;
+---
+
+<p>
+  Usted puede pedir a la entidad que le diga qué datos suyos tiene y si este incidente los comprometió. La solicitud es
+  gratuita. Copie este modelo, complete las partes entre corchetes y envíelo por un canal oficial de la entidad.
+</p>
+<details class="letter">
+  <summary>Ver el modelo de carta</summary>
+  <p id="carta-entidad" class="letter-text">{buildRequestLetter(incidente)}</p>
+</details>
+<p><CopyButton target="carta-entidad" text="Copiar carta" label="Copiar carta para la entidad" /></p>
+<p class="note">
+  Guarde una copia con la fecha de envío. Consulte{' '}
+  <a href={`${ROUTES.guide}#entidad`}>los plazos de respuesta</a> y <a href={`${ROUTES.guide}#denunciar`}>cómo acudir a la ANTAI</a> si
+  no le responden. Este modelo es orientativo y no sustituye la asesoría legal. Esclusas no recibe ni guarda su carta.
+</p>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .letter summary {
+      inline-size: fit-content;
+      color: var(--navy);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .letter-text {
+      margin-block-start: 1rem;
+      padding: 1rem 1.25rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: 0.5rem;
+      overflow-wrap: break-word;
+      white-space: pre-line;
+    }
+  }
+</style>

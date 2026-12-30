@@ -6,6 +6,7 @@ import CopyCitation from '../../components/CopyCitation.astro';
 import EntityLogo from '../../components/EntityLogo.astro';
 import HelpTip from '../../components/HelpTip.astro';
 import RecordText from '../../components/RecordText.astro';
+import RequestLetter from '../../components/RequestLetter.astro';
 import RiskBadge from '../../components/RiskBadge.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import { loadValidatedCatalog } from '../../lib/catalog';
@@ -24,6 +25,7 @@ import {
   TIPO_INCIDENTE_LABELS,
 } from '../../lib/labels';
 import { incidentOgImage } from '../../lib/og';
+import { hasRequestLetter } from '../../lib/request-letter';
 import { entityUrl, exposedDataFilterUrl, guideUrl, ROUTES } from '../../lib/routes';
 import { buildBreadcrumbJsonLd, buildIncidentJsonLd } from '../../lib/seo';
 
@@ -175,6 +177,15 @@ const citation = `Esclusas. "${incidente.titulo}". Ficha revisada el ${formatDat
       </ul>
     </div>
   </section>
+
+  {
+    hasRequestLetter(incidente) && (
+      <section class="section">
+        <h2>Preguntar a la entidad</h2>
+        <RequestLetter incidente={incidente} />
+      </section>
+    )
+  }
 
   <section class="section">
     <h2>Cronología</h2>

@@ -84,7 +84,7 @@ const DATO_TEXT = {
   por_confirmar: 'Alcance por confirmar',
 };
 
-const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/', '/que-hacer/', '/sectores/', '/mis-entidades/'];
+const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/', '/que-hacer/', '/sectores/', '/para-entidades/', '/mis-entidades/'];
 const MAIN_SECTIONS = ['/incidentes/', '/entidades/', '/que-hacer/', '/datos/', '/criterios/', '/declaracion/'];
 // The registers of other countries: brechas.es and the ones it lists. Each one shows its flag.
 const SISTER_REGISTERS = [
@@ -97,7 +97,7 @@ const SISTER_REGISTERS = [
   'https://datenlecks.ch/',
   'https://brechasuy.com/',
 ];
-const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/mis-entidades/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
+const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/para-entidades/', '/mis-entidades/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
 const DATA_FILES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml', '/actualizaciones.xml'];
 const HOME_LATEST_LIMIT = 5;
 
@@ -557,7 +557,7 @@ test('the built site serves every static route without JavaScript, under a stric
       for (const route of ['/', '/incidentes/', '/entidades/', '/datos/', '/sectores/']) {
         assert.equal(entries.get(`${SITE}${route}`), isoStamp(oracle.actualizado), `${route}: sitemap lastmod`);
       }
-      for (const route of ['/criterios/', '/declaracion/', '/que-hacer/', '/mis-entidades/']) {
+      for (const route of ['/criterios/', '/declaracion/', '/que-hacer/', '/para-entidades/', '/mis-entidades/']) {
         assert.equal(entries.get(`${SITE}${route}`), undefined, `${route}: static page must omit sitemap lastmod`);
       }
       for (const incidente of oracle.incidentes) {
@@ -921,7 +921,16 @@ test('the built site serves every static route without JavaScript, under a stric
         assert.deepEqual(await listedIncidents(page), oracle.incidentes.filter(sector.matches).map(incidentPath), sector.path);
       }
       await open(page, '/que-hacer/');
+      // Article 37 of the Decreto Ejecutivo 285 de 2021 lists five things that a breach notice must say.
+      assert.equal(await page.locator('#aviso ol > li').count(), 5, 'Expected the five points of a breach notice');
+      assert.ok((await hrefsOf(page.getByRole('navigation', { name: 'Datos expuestos' }).locator('a'))).includes('#aviso'));
       for (const dato of Object.keys(DATO_TEXT)) assert.equal(await page.locator(`[id="${dato}"]`).count(), 1, `Expected advice for ${dato}`);
+    });
+
+    await t.test('without JavaScript, the guide for entities lists what articles 37 and 38 of the decree require', async () => {
+      await open(page, '/para-entidades/');
+      assert.equal(await page.locator('[data-notice-points] > li').count(), 5, 'Article 37: contents of the notice');
+      assert.equal(await page.locator('[data-record-points] > li').count(), 4, 'Article 38: contents of the record');
     });
 
     await t.test('without JavaScript, each incident page shows the complete record', async () => {
@@ -1008,6 +1017,14 @@ test('the built site serves every static route without JavaScript, under a stric
           ['Ficha del incidente', 'Recomendaciones'],
           `${route}: what an affected person can do must follow the key facts`,
         );
+        const hasLetter = incidente.estado !== 'desmentido' && entidad.tipo !== 'multinacional';
+        assert.equal(headings.includes('Preguntar a la entidad'), hasLetter, `${route}: letter to the entity`);
+        if (hasLetter) {
+          const letter = main.locator('#carta-entidad');
+          assert.equal(await letter.isVisible(), false, `${route}: expected the letter closed`);
+          await main.locator('details:has(#carta-entidad) summary').click();
+          assert.ok((await textOf(letter)).includes(`en ${entidad.nombre}:`), `${route}: letter for ${entidad.nombre}`);
+        }
         const chronoSection = await textOf(main.locator('section:has(> h2:text-is("Cronología"))'));
         assert.ok(!chronoSection.includes('Última revisión editorial'), `${route}: revision date must live in Historial de la ficha, not Cronología`);
         const historySection = await textOf(main.locator('section:has(> h2:text-is("Historial de la ficha"))'));
