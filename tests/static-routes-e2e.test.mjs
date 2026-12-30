@@ -1009,6 +1009,14 @@ test('the built site serves every static route without JavaScript, under a stric
           ['Ficha del incidente', 'Recomendaciones'],
           `${route}: what an affected person can do must follow the key facts`,
         );
+        const hasLetter = incidente.estado !== 'desmentido' && entidad.tipo !== 'multinacional';
+        assert.equal(headings.includes('Preguntar a la entidad'), hasLetter, `${route}: letter to the entity`);
+        if (hasLetter) {
+          const letter = main.locator('#carta-entidad');
+          assert.equal(await letter.isVisible(), false, `${route}: expected the letter closed`);
+          await main.locator('details:has(#carta-entidad) summary').click();
+          assert.ok((await textOf(letter)).includes(`en ${entidad.nombre}:`), `${route}: letter for ${entidad.nombre}`);
+        }
         const chronoSection = await textOf(main.locator('section:has(> h2:text-is("Cronología"))'));
         assert.ok(!chronoSection.includes('Última revisión editorial'), `${route}: revision date must live in Historial de la ficha, not Cronología`);
         const historySection = await textOf(main.locator('section:has(> h2:text-is("Historial de la ficha"))'));
