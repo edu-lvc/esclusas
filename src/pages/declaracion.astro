@@ -1,11 +1,18 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { ROUTES } from '../lib/routes';
+
+const sections = [
+  { id: 'por-que', label: 'Por qué existe' },
+  { id: 'documenta', label: 'Qué documenta el registro' },
+  { id: 'compromisos', label: 'Compromisos' },
+];
 ---
 
 <BaseLayout
   title="Declaración"
   description="Por qué existe Esclusas, qué documenta y a qué se compromete: independencia, cero datos filtrados, fuentes públicas y datos abiertos."
+  sections={sections}
 >
   <h1>Declaración</h1>
   <p class="lead">
@@ -13,7 +20,7 @@ import { ROUTES } from '../lib/routes';
     a personas en Panamá.
   </p>
 
-  <section class="section">
+  <section class="section" id="por-que">
     <h2>Por qué existe</h2>
     <p>
       Cuando una entidad pierde el control de los datos que custodia, las personas afectadas suelen enterarse tarde,
@@ -31,7 +38,7 @@ import { ROUTES } from '../lib/routes';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="documenta">
     <h2>Qué documenta el registro</h2>
     <ul>
       <li>Incidentes en instituciones públicas de Panamá: ministerios, autoridades, municipios y demás entidades del Estado.</li>
@@ -43,7 +50,7 @@ import { ROUTES } from '../lib/routes';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="compromisos">
     <h2>Compromisos</h2>
 
     <div class="subsection">

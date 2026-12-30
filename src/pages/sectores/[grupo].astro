@@ -38,12 +38,22 @@ const breadcrumbs = [
   { label: 'Sectores', href: ROUTES.sectors },
   { label: capitalize(label) },
 ] as const;
+
+const sections =
+  matching.length > 0
+    ? [
+        { id: 'patrones', label: 'Patrones del sector' },
+        { id: 'incidentes', label: 'Incidentes' },
+        { id: 'entidades', label: 'Entidades del sector' },
+      ]
+    : [];
 ---
 
 <BaseLayout
   title={title}
   description={`Incidentes de seguridad y filtraciones de datos documentados por Esclusas en Panamá. Sector de la entidad: ${label}.`}
   jsonLd={buildBreadcrumbJsonLd(breadcrumbs, Astro.site, Astro.url.pathname)}
+  sections={sections}
 >
   <Breadcrumb items={breadcrumbs} />
   <h1>{title}</h1>
@@ -53,7 +63,7 @@ const breadcrumbs = [
 
   {
     matching.length > 0 && (
-      <section class="section">
+      <section class="section" id="patrones">
         <h2>Patrones del sector</h2>
         <div class="figures">
           <CountBars
@@ -93,12 +103,12 @@ const breadcrumbs = [
     )
   }
 
-  <section class="section">
+  <section class="section" id="incidentes">
     <h2>Incidentes</h2>
     <IncidentList incidentes={matching} emptyMessage="Este sector no tiene incidentes documentados." />
   </section>
 
-  <section class="section">
+  <section class="section" id="entidades">
     <h2>Entidades del sector</h2>
     <ul>
       {members.map((entidad) => <li><a href={entityUrl(entidad.id)}>{entidad.nombre}</a></li>)}

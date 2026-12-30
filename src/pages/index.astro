@@ -19,11 +19,12 @@ const ENTITY_LIMIT = 6;
  * The ground of the hero: the search sits inside a lock chamber seen from above. On each side, the
  * three walls of the brand mark close as mitre gates, at the same 18 degrees. In pixels from the center.
  */
-const GATE_REACH = 320;
-const LOCK_GATES = [500, 564, 628].flatMap((tip) => {
-  const end = Math.round(tip - GATE_REACH * Math.tan(Math.PI / 10));
-  return [-1, 1].map((side) => `M${side * end} ${-GATE_REACH}L${side * tip} 0L${side * end} ${GATE_REACH}`);
-});
+const GATE_REACH = 360;
+const gatesOf = (side: -1 | 1) =>
+  [500, 564, 628].map((tip) => {
+    const end = Math.round(tip - GATE_REACH * Math.tan(Math.PI / 10));
+    return `M${side * end} ${-GATE_REACH}L${side * tip} 0L${side * end} ${GATE_REACH}`;
+  });
 
 const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
 const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
@@ -40,7 +41,8 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
   <section class="search-hero">
     <div class="hero-water">
       <svg class="hero-lock" viewBox="-1 -1 2 2" width="2" height="2" aria-hidden="true">
-        {LOCK_GATES.map((d) => <path d={d} />)}
+        <g class="gates gates-left">{gatesOf(-1).map((d) => <path d={d} />)}</g>
+        <g class="gates gates-right">{gatesOf(1).map((d) => <path d={d} />)}</g>
       </svg>
     </div>
     <div class="hero-brand canal">
@@ -218,11 +220,15 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
 
     /*
      * The water reaches both edges of the window from inside the frame: an outset paints without adding a
-     * scrollbar. It is a layer of its own because it cuts the gates, and the search results must leave the hero.
+     * scrollbar. It starts behind the header, at the edge of the window. It is a layer of its own because it
+     * cuts the gates, and the search results must leave the hero.
      */
     .hero-water {
       position: absolute;
-      inset: 0;
+      inset: -3.5rem 0 0;
+      /* One pixel short: two paints on the same fractional edge would leave a seam. */
+      padding-block-end: 1px;
+      background: var(--canal) content-box;
       border-image: linear-gradient(var(--canal), var(--canal)) fill 0 / 0 / 0 100vmax;
       clip-path: inset(0 -100vmax);
     }
@@ -238,13 +244,71 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
       stroke-linejoin: round;
     }
 
+    /* Which way each side opens. */
+    .gates-left {
+      --opens: -1;
+    }
+
+    .gates-right {
+      --opens: 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      /* On load, the gates open from the sides of the name and a wave of light follows the water out: under five seconds. */
+      .gates path {
+        animation:
+          gate-open 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.24s backwards,
+          gate-wave 1.3s ease-in-out 1.7s 2;
+        transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.6s ease;
+      }
+
+      .gates path:nth-child(2) {
+        animation-delay: 0.12s, 1.9s;
+      }
+
+      .gates path:nth-child(3) {
+        animation-delay: 0s, 2.1s;
+      }
+
+      /* The visitor opens them again: a little on entering the search, all the way on scrolling down. */
+      .search-hero:has(.search-field:focus-within) .gates path {
+        translate: calc(var(--opens) * 1.75rem) 0;
+        stroke: var(--canal-light);
+      }
+
+      @supports (animation-timeline: scroll()) {
+        .gates {
+          animation: gates-part linear both;
+          animation-timeline: scroll();
+          animation-range: 0 28rem;
+        }
+      }
+    }
+
+    @keyframes gate-open {
+      from {
+        translate: calc(var(--opens) * -20rem) 0;
+      }
+    }
+
+    @keyframes gate-wave {
+      50% {
+        stroke: var(--canal-light);
+      }
+    }
+
+    @keyframes gates-part {
+      to {
+        translate: calc(var(--opens) * 11rem) 0;
+      }
+    }
+
     .hero-brand {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      inline-size: fit-content;
-      margin-inline: auto;
+      background: none;
     }
 
     .hero-title {

@@ -12,12 +12,20 @@ const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
 // The counts come from the export itself, so this page and the files always agree.
 const { total, actualizado } = buildJsonExport(entidades, incidentes, { site: Astro.site });
 const datasetJsonLd = buildDatasetJsonLd({ site: Astro.site, actualizado });
+
+const sections = [
+  { id: 'descargas', label: 'Descargas' },
+  { id: 'licencia', label: 'Licencia' },
+  { id: 'campos', label: 'Diccionario de campos' },
+  { id: 'notas-csv', label: 'Notas sobre el CSV' },
+];
 ---
 
 <BaseLayout
   title="Datos abiertos"
   description="Descargue el registro de Esclusas en JSON, CSV y RSS. Datos abiertos bajo la licencia CC BY 4.0."
   jsonLd={datasetJsonLd}
+  sections={sections}
 >
   <h1>Datos abiertos</h1>
   <p class="lead">
@@ -47,7 +55,7 @@ const datasetJsonLd = buildDatasetJsonLd({ site: Astro.site, actualizado });
     </div>
   </dl>
 
-  <section class="section">
+  <section class="section" id="descargas">
     <h2>Descargas</h2>
     <ul>
       <li>
@@ -68,7 +76,7 @@ const datasetJsonLd = buildDatasetJsonLd({ site: Astro.site, actualizado });
     </ul>
   </section>
 
-  <section class="section">
+  <section class="section" id="licencia">
     <h2>Licencia</h2>
     <p>
       Los datos de Esclusas se publican bajo la licencia{' '}
@@ -115,7 +123,7 @@ const datasetJsonLd = buildDatasetJsonLd({ site: Astro.site, actualizado });
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="campos">
     <h2>Diccionario de campos</h2>
     <p>Las fechas usan el formato AAAA-MM-DD. Los campos opcionales no aparecen cuando no tienen valor.</p>
 
@@ -326,7 +334,7 @@ const datasetJsonLd = buildDatasetJsonLd({ site: Astro.site, actualizado });
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="notas-csv">
     <h2>Notas sobre el CSV</h2>
     <ul>
       <li>

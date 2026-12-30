@@ -696,7 +696,7 @@ test('the built site serves every static route without JavaScript, under a stric
               .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
-          const water = luminance(getComputedStyle(document.querySelector('.site-header')).backgroundColor);
+          const water = luminance(getComputedStyle(document.querySelector('.site-footer')).backgroundColor);
           return [...document.querySelectorAll(target)].map((element) => {
             const ink = luminance(getComputedStyle(element)[name]);
             return (Math.max(ink, water) + 0.05) / (Math.min(ink, water) + 0.05);
@@ -1716,16 +1716,24 @@ test('the built site serves every static route without JavaScript, under a stric
       );
       await darkOverrideContext.close();
 
-      // The hero mark draws itself on load, and stays still for visitors who ask for reduced motion.
+      // The hero moves on load, and stays still for visitors who ask for reduced motion.
       for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]]) {
         const motionContext = await browser.newContext({ reducedMotion });
         const motionPage = await motionContext.newPage();
         await open(motionPage, '/');
-        const strokes = await motionPage.evaluate(() =>
-          [...document.querySelectorAll('.hero-mark path')].map((path) => getComputedStyle(path).animationName !== 'none'),
+        for (const drawing of ['.hero-mark', '.hero-lock']) {
+          const strokes = await motionPage.evaluate(
+            (selector) => [...document.querySelectorAll(`${selector} path`)].map((path) => getComputedStyle(path).animationName !== 'none'),
+            drawing,
+          );
+          assert.ok(strokes.length > 0, `Expected strokes in ${drawing}`);
+          assert.ok(strokes.every((animated) => animated === moves), `${drawing} animation with reduced motion "${reducedMotion}"`);
+        }
+        // Motion that starts by itself and lasts over five seconds would need a pause button (WCAG 2.2.2).
+        const longest = await motionPage.evaluate(() =>
+          Math.max(0, ...document.getAnimations().filter(({ timeline }) => timeline === document.timeline).map(({ effect }) => effect.getComputedTiming().endTime)),
         );
-        assert.ok(strokes.length > 0, 'Expected strokes in the home hero mark');
-        assert.ok(strokes.every((animated) => animated === moves), `Hero mark animation with reduced motion "${reducedMotion}"`);
+        assert.ok(longest <= 5000, `The hero moves by itself for ${longest} ms`);
         await motionContext.close();
       }
 
@@ -1811,10 +1819,34 @@ test('the built site serves every static route without JavaScript, under a stric
           })),
         );
         for (const { label, heading } of entries) assert.equal(label, heading, `${route}: index entry`);
-        const isLong = ['/que-hacer/', '/criterios/', '/para-entidades/'].includes(route) || /^\/(incidente|informe)\//.test(route);
-        assert.equal(entries.length > 0, isLong, `${route}: expected an index only on long pages`);
+        const sectionCount = await ui.locator('main section.section > h2').filter({ visible: true }).count();
+        const isLong = sectionCount >= 3;
+        assert.equal(entries.length > 0, isLong, `${route}: a page with ${sectionCount} sections`);
         if (isLong) assert.equal(await index.isVisible(), true, `${route}: the index must be visible on a wide screen`);
       }
+      await uiContext.close();
+    });
+
+    await t.test('on the home page the header joins the hero, and turns solid before the content passes under it', async () => {
+      const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const ui = await uiContext.newPage();
+      const headerFill = () =>
+        ui.evaluate(() => {
+          const [, , , alpha = 1] = getComputedStyle(document.querySelector('.site-header')).backgroundColor.match(/[\d.]+/g).map(Number);
+          return alpha;
+        });
+      await open(ui, '/');
+      assert.equal(await headerFill(), 0, 'At the top, the drawing of the hero continues behind the header');
+      const gap = await ui.evaluate(() => {
+        const { bottom } = document.querySelector('.site-header').getBoundingClientRect();
+        return Math.floor(document.querySelector('.hero-mark').getBoundingClientRect().top - bottom);
+      });
+      await ui.evaluate((distance) => scrollTo({ top: distance, behavior: 'instant' }), gap);
+      await ui.waitForFunction(() => scrollY > 0);
+      await ui.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      assert.equal(await headerFill(), 1, 'The header must be solid when the logo reaches it');
+      await open(ui, '/entidades/');
+      assert.equal(await headerFill(), 1, 'Every other page has a solid header');
       await uiContext.close();
     });
 
