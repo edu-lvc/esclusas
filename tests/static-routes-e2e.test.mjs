@@ -1850,6 +1850,20 @@ test('the built site serves every static route without JavaScript, under a stric
       await uiContext.close();
     });
 
+    await t.test('a logo that shows without scrolling is not deferred', async () => {
+      const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const ui = await uiContext.newPage();
+      for (const route of ['/', '/incidentes/', '/entidades/']) {
+        await open(ui, route);
+        const visible = await ui.locator('.entity-logo img').evaluateAll((logos) =>
+          logos.filter((logo) => logo.getBoundingClientRect().top < innerHeight).map((logo) => logo.loading),
+        );
+        assert.ok(visible.length > 0, `${route}: expected logos in the first screen`);
+        assert.ok(!visible.includes('lazy'), `${route}: the browser must load the first logos at once`);
+      }
+      await uiContext.close();
+    });
+
     await t.test('risk colors run from red through orange and yellow to blue, everywhere and in both themes', async () => {
       const HUES = { critico: [340, 359], alto: [18, 38], medio: [40, 58], bajo: [195, 225] };
       const SELECTORS = [

@@ -166,6 +166,7 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
     </div>
     <IncidentList
       incidentes={catalog.incidentes.slice(0, LATEST_LIMIT)}
+      eagerCount={3}
       emptyMessage="Aún no hay incidentes publicados."
     />
   </section>

@@ -97,7 +97,7 @@ const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some
           <IncidentList
             incidentes={catalog.incidentes}
             emptyMessage="Aún no hay incidentes documentados."
-            logoLoading="eager"
+            eagerCount={catalog.incidentes.length}
           />
         </section>
 
