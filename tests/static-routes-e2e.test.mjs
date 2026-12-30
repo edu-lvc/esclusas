@@ -919,6 +919,9 @@ test('the built site serves every static route without JavaScript, under a stric
         assert.deepEqual(await listedIncidents(page), oracle.incidentes.filter(sector.matches).map(incidentPath), sector.path);
       }
       await open(page, '/que-hacer/');
+      // Article 37 of the Decreto Ejecutivo 285 de 2021 lists five things that a breach notice must say.
+      assert.equal(await page.locator('#aviso ol > li').count(), 5, 'Expected the five points of a breach notice');
+      assert.ok((await hrefsOf(page.getByRole('navigation', { name: 'Datos expuestos' }).locator('a'))).includes('#aviso'));
       for (const dato of Object.keys(DATO_TEXT)) assert.equal(await page.locator(`[id="${dato}"]`).count(), 1, `Expected advice for ${dato}`);
     });
 
