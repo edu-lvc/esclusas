@@ -93,6 +93,7 @@ const SISTER_REGISTERS = [
   'https://filtraciones.ec/',
   'https://brechas.es/',
   'https://donneesexposees.fr/',
+  'https://brechasgt.com/',
   'https://brechasmexico.com/',
   'https://datenlecks.ch/',
   'https://brechasuy.com/',
