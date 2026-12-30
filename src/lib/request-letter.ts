@@ -26,7 +26,7 @@ export function buildRequestLetter({ titulo, fecha_publicacion, entidad }: Lette
 
 Me llamo [nombre completo]. Les escribo por el incidente divulgado el ${formatDate(fecha_publicacion)}: "${titulo}".
 
-Con base en la Ley 81 de 2019 y en el artículo 24 del Decreto Ejecutivo 285 de 2021, solicito:
+Con base en la Ley 81 de 2019 y en los artículos 24 y 25 del Decreto Ejecutivo 285 de 2021, solicito:
 
 1. Que me confirmen si tratan datos personales míos, cuáles son, con qué fines y a quién los han comunicado.
 2. Una copia de esos datos.
