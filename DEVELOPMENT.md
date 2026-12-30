@@ -6,8 +6,8 @@ Esta guía explica cómo levantar **Esclusas** (`esclusas.org`) en local, añadi
 
 | Herramienta | Versión requerida | Notas |
 | :--- | :--- | :--- |
-| Node.js | `>= 22.23.4` | CI fija `26.11.1` en `.github/workflows/validate.yml`. |
-| `pnpm` | `12.30.1` | Fijado mediante `packageManager` en `package.json` (habilitable con `corepack enable`). |
+| Node.js | `>= 22.23.4` | CI fija `26.15.1` en `.github/workflows/validate.yml`. |
+| `pnpm` | `12.31.0` | Fijado mediante `packageManager` en `package.json` (habilitable con `corepack enable`). |
 | Chromium (Playwright) | Gestionado por `pnpm-lock.yaml` | Necesario para `pnpm test`; instalar una vez con `pnpm exec playwright install chromium`. |
 | Herramientas de compilación | Astro 7.5 + `@astrojs/cloudflare` 15 + CLI `cf` | Instaladas vía `pnpm install`; la CLI `cf` gestiona tipos y empaquetado local sin requerir una cuenta de pago. |
 
