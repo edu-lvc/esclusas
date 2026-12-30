@@ -61,12 +61,21 @@ const followUpRows = [
   { term: 'Sanción', items: followUp.sancion.map(({ value, count }) => `${SANCION_LABELS[value]}: ${count}`) },
   { term: 'Aviso a las personas afectadas', items: followUp.aviso.map(({ value, count }) => `${AVISO_LABELS[value]}: ${count}`) },
 ];
+
+const sections = [
+  { id: 'cifras', label: 'El año en cifras' },
+  ...(followUp.total > 0 ? [{ id: 'seguimiento', label: 'Qué pasó después' }] : []),
+  ...(repeats.length > 0 ? [{ id: 'reincidentes', label: 'Entidades con más de un incidente en el año' }] : []),
+  { id: 'incidentes', label: `Todos los incidentes de ${year}` },
+  { id: 'citar', label: 'Citar este informe' },
+];
 ---
 
 <BaseLayout
   title={title}
   description={`Informe de Esclusas sobre los incidentes de seguridad y filtraciones de datos publicados en ${year} que afectan a personas en Panamá.`}
   jsonLd={buildBreadcrumbJsonLd(breadcrumbs, Astro.site, Astro.url.pathname)}
+  sections={sections}
 >
   <Breadcrumb items={breadcrumbs} />
   <h1>{title}</h1>
@@ -79,7 +88,7 @@ const followUpRows = [
     fecha de publicación, no todos los que ocurrieron: un aumento puede reflejar más cobertura y no más ataques.
   </p>
 
-  <section class="section">
+  <section class="section" id="cifras">
     <h2>El año en cifras</h2>
     <div class="figures">
       <CountBars id="informe-meses" title="Incidentes por mes" rows={MONTHS.map((label, index) => ({ label, count: months[index] ?? 0 }))} />
@@ -112,7 +121,7 @@ const followUpRows = [
 
   {
     followUp.total > 0 && (
-      <section class="section">
+      <section class="section" id="seguimiento">
         <h2>Qué pasó después</h2>
         <dl class="facts">
           {followUpRows.map(({ term, items }) => (
@@ -139,7 +148,7 @@ const followUpRows = [
 
   {
     repeats.length > 0 && (
-      <section class="section">
+      <section class="section" id="reincidentes">
         <h2>Entidades con más de un incidente en el año</h2>
         <ul>
           {repeats.map(({ entidad, count }) => (
@@ -152,12 +161,12 @@ const followUpRows = [
     )
   }
 
-  <section class="section">
+  <section class="section" id="incidentes">
     <h2>Todos los incidentes de {year}</h2>
     <IncidentList incidentes={matching} emptyMessage="Sin incidentes documentados." />
   </section>
 
-  <section class="section">
+  <section class="section" id="citar">
     <h2>Citar este informe</h2>
     <CopyCitation id="cita-informe" text={citation} label="Copiar cita de este informe" />
     <p>

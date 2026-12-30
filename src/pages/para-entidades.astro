@@ -6,18 +6,28 @@ const DECREE_URL = 'https://gacetas.procuraduria-admon.gob.pa/29296-A_56425.pdf'
 const CIRCULAR_URL = 'https://antai.gob.pa/wp-content/uploads/2026/04/Circular-DS-002-2026.pdf';
 const RESPONSE_URL = 'https://www.cisa.gov/stopransomware/ive-been-hit-ransomware';
 const NIST_URL = 'https://csrc.nist.gov/pubs/sp/800/61/r3/final';
+
+const sections = [
+  { id: 'contener', label: 'Contener sin borrar la evidencia' },
+  { id: 'avisar', label: 'Avisar en 72 horas' },
+  { id: 'documentar', label: 'Documentar todo incidente' },
+  { id: 'oficial', label: 'Oficial de protección de datos' },
+  { id: 'preparar', label: 'Antes de que ocurra' },
+  { id: 'aparecer', label: 'Si su entidad aparece en Esclusas' },
+];
 ---
 
 <BaseLayout
   title="Guía para entidades ante una filtración"
   description="Qué debe hacer una institución o empresa en Panamá ante una filtración de datos: primeras 72 horas, aviso a la ANTAI y a las personas, y documentación."
+  sections={sections}
 >
   <h1>Su entidad sufrió una filtración</h1>
   <p class="lead">
     Qué hacer en las primeras 72 horas, a quién avisar y qué documentar, según la norma panameña de protección de datos.
   </p>
 
-  <section class="section">
+  <section class="section" id="contener">
     <h2>Contener sin borrar la evidencia</h2>
     <ol>
       <li>Identifique los sistemas afectados y aíslelos de la red. Apáguelos solo si no puede desconectarlos: se perdería la evidencia que está en la memoria.</li>
@@ -59,7 +69,7 @@ const NIST_URL = 'https://csrc.nist.gov/pubs/sp/800/61/r3/final';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="documentar">
     <h2>Documentar todo incidente</h2>
     <p>
       La obligación alcanza a toda violación de seguridad de datos personales. Conserve estos datos a disposición de la ANTAI:
@@ -76,7 +86,7 @@ const NIST_URL = 'https://csrc.nist.gov/pubs/sp/800/61/r3/final';
     <p class="note">Fuente: <a href={DECREE_URL} rel="noopener noreferrer">artículo 38 del Decreto Ejecutivo 285 de 2021</a>.</p>
   </section>
 
-  <section class="section">
+  <section class="section" id="oficial">
     <h2>Oficial de protección de datos</h2>
     <ul>
       <li><strong>En el sector público</strong>, es el oficial de información que designa la Ley 33 de 2013.</li>
@@ -95,7 +105,7 @@ const NIST_URL = 'https://csrc.nist.gov/pubs/sp/800/61/r3/final';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="preparar">
     <h2>Antes de que ocurra</h2>
     <ul>
       <li>Evalúe los riesgos de los datos que trata y revise sus medidas de seguridad de forma periódica.</li>
@@ -106,7 +116,7 @@ const NIST_URL = 'https://csrc.nist.gov/pubs/sp/800/61/r3/final';
     </ul>
   </section>
 
-  <section class="section">
+  <section class="section" id="aparecer">
     <h2>Si su entidad aparece en Esclusas</h2>
     <p>
       Puede pedir una corrección o ejercer su derecho de réplica. Los <a href={ROUTES.criteria}>criterios de publicación</a>{' '}

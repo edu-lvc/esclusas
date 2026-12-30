@@ -80,27 +80,33 @@ const STEPS: Record<Category, { risk: string; steps: readonly string[] }> = {
     ],
   },
 };
+
+const sections = [
+  { id: 'antes', label: 'Antes que nada' },
+  ...EXPOSED_DATA_CATEGORIES.map((category) => ({ id: category, label: capitalize(DATOS_EXPUESTOS_LABELS[category]) })),
+  { id: 'aviso', label: 'Revisar el aviso de la entidad' },
+  { id: 'entidad', label: 'Preguntar a la entidad' },
+  { id: 'denunciar', label: 'Denunciar' },
+];
 ---
 
 <BaseLayout
   title="Qué hacer si le afectó una filtración"
   description="Guía para personas en Panamá: qué hacer según el dato expuesto, cómo preguntar a la entidad y cómo denunciar ante la ANTAI y el Ministerio Público."
+  sections={sections}
 >
   <h1>Qué hacer si le afectó una filtración</h1>
   <p class="lead">
     Pasos concretos según el dato que quedó expuesto, y las vías para exigir una respuesta o denunciar en Panamá.
   </p>
 
-  <nav class="jump" aria-label="Datos expuestos">
+  <nav class="jump" aria-label="En esta página">
     <ul role="list">
-      {EXPOSED_DATA_CATEGORIES.map((category) => <li><a href={`#${category}`}>{capitalize(DATOS_EXPUESTOS_LABELS[category])}</a></li>)}
-      <li><a href="#aviso">Revisar el aviso</a></li>
-      <li><a href="#entidad">Preguntar a la entidad</a></li>
-      <li><a href="#denunciar">Denunciar</a></li>
+      {sections.map(({ id, label }) => <li><a href={`#${id}`}>{label}</a></li>)}
     </ul>
   </nav>
 
-  <section class="section">
+  <section class="section" id="antes">
     <h2>Antes que nada</h2>
     <ul>
       <li>Confirme el incidente por los canales oficiales de la entidad o en <a href={ROUTES.incidents}>las fichas de este registro</a>.</li>
@@ -227,6 +233,13 @@ const STEPS: Record<Category, { risk: string; steps: readonly string[] }> = {
   @layer reset, base, layout, components, utilities;
 
   @layer components {
+    /* A wide screen shows the same links in the index beside the text. */
+    @media (width >= 72rem) {
+      .jump {
+        display: none;
+      }
+    }
+
     .jump ul {
       display: flex;
       flex-wrap: wrap;

@@ -923,7 +923,7 @@ test('the built site serves every static route without JavaScript, under a stric
       await open(page, '/que-hacer/');
       // Article 37 of the Decreto Ejecutivo 285 de 2021 lists five things that a breach notice must say.
       assert.equal(await page.locator('#aviso ol > li').count(), 5, 'Expected the five points of a breach notice');
-      assert.ok((await hrefsOf(page.getByRole('navigation', { name: 'Datos expuestos' }).locator('a'))).includes('#aviso'));
+      assert.ok((await hrefsOf(page.getByRole('navigation', { name: 'En esta página' }).locator('a'))).includes('#aviso'));
       for (const dato of Object.keys(DATO_TEXT)) assert.equal(await page.locator(`[id="${dato}"]`).count(), 1, `Expected advice for ${dato}`);
     });
 
@@ -1786,6 +1786,30 @@ test('the built site serves every static route without JavaScript, under a stric
       await uiContext.close();
     });
 
+    await t.test('every page starts at the left edge of the header, and a long page has an index of its sections', async () => {
+      const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const ui = await uiContext.newPage();
+      const leftOf = (selector) => ui.evaluate((target) => Math.round(document.querySelector(target).getBoundingClientRect().left), selector);
+      const index = ui.getByRole('navigation', { name: 'En esta página' });
+      for (const route of oracle.routes) {
+        await open(ui, route);
+        assert.equal(await leftOf('main'), await leftOf('.brand'), `${route}: the content must not jump sideways between pages`);
+
+        // The index may leave out a section, but never point to nothing or call a section by another name.
+        const entries = await index.locator('a').evaluateAll((links) =>
+          links.map((link) => ({
+            label: link.textContent.trim(),
+            heading: document.querySelector(`main section${link.getAttribute('href')} > h2`)?.textContent.trim(),
+          })),
+        );
+        for (const { label, heading } of entries) assert.equal(label, heading, `${route}: index entry`);
+        const isLong = ['/que-hacer/', '/criterios/', '/para-entidades/'].includes(route) || /^\/(incidente|informe)\//.test(route);
+        assert.equal(entries.length > 0, isLong, `${route}: expected an index only on long pages`);
+        if (isLong) assert.equal(await index.isVisible(), true, `${route}: the index must be visible on a wide screen`);
+      }
+      await uiContext.close();
+    });
+
     await t.test('risk colors run from red through orange and yellow to blue, everywhere and in both themes', async () => {
       const HUES = { critico: [340, 359], alto: [18, 38], medio: [40, 58], bajo: [195, 225] };
       const SELECTORS = [
@@ -2284,6 +2308,7 @@ test('the built site serves every static route without JavaScript, under a stric
       await searchInput.fill('clínicas');
       await entityHits.first().waitFor();
       assert.deepEqual(await hrefsOf(entityHits), ['/entidad/clinica-bahia-azul/']);
+      assert.doesNotMatch(await textOf(entityHits.first()), /[·•|]/, 'A result reads as text, without separator characters');
       for (const query of ['hackeo', 'hackearon', 'ciberataques']) {
         await searchInput.fill(query);
         assert.deepEqual(

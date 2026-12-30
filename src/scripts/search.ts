@@ -333,8 +333,8 @@ function initSearch(): void {
       if (name) name.textContent = match.entidad.nombre;
       if (meta) {
         meta.textContent = match.entidad.siglas
-          ? `${match.entidad.siglas} · ${match.typeLabel}`
-          : `${match.typeLabel} · ${capitalize(match.entidad.sector)}`;
+          ? `${match.entidad.siglas}, ${TIPO_ENTIDAD_LABELS[match.entidad.tipo]}`
+          : `${match.typeLabel}, ${match.entidad.sector}`;
       }
       if (count) count.textContent = countLabel(match.total, 'incidente', 'incidentes');
       if (risk) setRiskBadge(risk, match.topRisk);

@@ -6,16 +6,28 @@ import { ROUTES } from '../lib/routes';
 
 // The only place where the public mailbox is written; config/hygiene-allowlist.txt allows it for this file.
 const CONTACT_MAILBOX = 'contacto@esclusas.org';
+
+const sections = [
+  { id: 'estados', label: 'Estados de verificación' },
+  { id: 'riesgo', label: 'Niveles de riesgo' },
+  { id: 'seguimiento', label: 'Seguimiento de los casos' },
+  { id: 'alcance', label: 'Alcance por confirmar' },
+  { id: 'entidades', label: 'Entidades incluidas' },
+  { id: 'fechas', label: 'Fechas y conteo de incidentes' },
+  { id: 'fuentes', label: 'Fuentes' },
+  { id: 'correcciones', label: 'Correcciones, aportaciones y derecho de réplica' },
+];
 ---
 
 <BaseLayout
   title="Criterios de publicación"
   description="Cómo decide Esclusas qué publica: estados de verificación, niveles de riesgo, entidades incluidas, fuentes, correcciones, aportaciones y derecho de réplica."
+  sections={sections}
 >
   <h1>Criterios de publicación</h1>
   <p class="lead">Estas son las reglas con las que Esclusas decide qué publica, cómo lo clasifica y cómo lo corrige.</p>
 
-  <section class="section">
+  <section class="section" id="estados">
     <h2>Estados de verificación</h2>
     <p>Cada ficha indica el estado de verificación del incidente.</p>
     <dl class="definitions">
@@ -37,7 +49,7 @@ const CONTACT_MAILBOX = 'contacto@esclusas.org';
     </dl>
   </section>
 
-  <section class="section">
+  <section class="section" id="riesgo">
     <h2>Niveles de riesgo</h2>
     <p>
       El nivel de riesgo estima el daño posible para una persona afectada según el tipo de datos expuestos. No mide la
@@ -94,7 +106,7 @@ const CONTACT_MAILBOX = 'contacto@esclusas.org';
     </dl>
   </section>
 
-  <section class="section">
+  <section class="section" id="alcance">
     <h2>Alcance por confirmar</h2>
     <p>
       Una ficha muestra esta indicación en lugar de los datos expuestos cuando las fuentes no aclaran si hubo datos
@@ -103,7 +115,7 @@ const CONTACT_MAILBOX = 'contacto@esclusas.org';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="entidades">
     <h2>Entidades incluidas</h2>
     <p>
       El registro cubre los incidentes con fuentes públicas en instituciones públicas de Panamá. En el caso de
@@ -128,7 +140,7 @@ const CONTACT_MAILBOX = 'contacto@esclusas.org';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="fechas">
     <h2>Fechas y conteo de incidentes</h2>
     <p>
       La fecha principal de cada ficha es la del aviso público o la del primer reporte citado. Si se conoce la fecha del
@@ -141,7 +153,7 @@ const CONTACT_MAILBOX = 'contacto@esclusas.org';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="fuentes">
     <h2>Fuentes</h2>
     <p>
       Cada incidente necesita al menos una fuente pública: un comunicado oficial, una resolución, una nota de prensa o
@@ -150,7 +162,7 @@ const CONTACT_MAILBOX = 'contacto@esclusas.org';
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="correcciones">
     <h2>Correcciones, aportaciones y derecho de réplica</h2>
     <p>
       Si una ficha contiene un error, si desea proponer un incidente o aportar información que falta en el registro, o
