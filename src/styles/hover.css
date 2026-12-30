@@ -12,7 +12,7 @@
     transition: background-size 0.32s var(--ease-out);
   }
 
-  :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .mobile-menu-trigger, .help-tip-trigger, .chip) {
+  :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .mobile-menu-trigger, .help-tip-trigger, .chip, .my-clear) {
     transition:
       background-color 0.18s,
       border-color 0.18s,
@@ -21,17 +21,18 @@
       scale 0.16s var(--ease-out);
   }
 
-  :is(.copy-button, .jump a, .filter-toggle, .archive-link, .mobile-menu-trigger, .chip):active {
+  :is(.copy-button, .jump a, .filter-toggle, .archive-link, .mobile-menu-trigger, .chip, .my-clear):active {
     scale: 0.97;
   }
 
   .tl-item,
   .sector-row,
+  .data-tile,
   .search-hit {
     transition: background-color 0.18s;
   }
 
-  :is(.tl-item, .sector-row):active {
+  :is(.tl-item, .sector-row, .data-tile):active {
     background: var(--band-hover);
   }
 
@@ -53,7 +54,7 @@
   @media (hover: hover) {
     .runs:hover,
     :is(a, button):hover > .runs,
-    :is(.tl-item, .directory tr, .column, .bar, .sector-row):hover .runs {
+    :is(.tl-item, .directory tr, .column, .bar, .sector-row, .data-tile):hover .runs {
       background-size: 100% 1.5px;
     }
 
@@ -61,14 +62,14 @@
       color: var(--navy);
     }
 
-    :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .help-tip-trigger, .chip):hover {
+    :is(.copy-button, .jump a, .filter-toggle, .filter-select-wrap select, .archive-link, .help-tip-trigger, .chip, .my-clear):hover {
       border-color: var(--navy);
       background-color: var(--tint-strong);
       color: var(--navy);
       box-shadow: 0 0 0 0.1875rem var(--tint);
     }
 
-    :is(.tl-item, .sector-row):hover {
+    :is(.tl-item, .sector-row, .data-tile):hover {
       background: var(--band);
     }
 
@@ -82,7 +83,7 @@
       box-shadow: 0 0 0 2px var(--band);
     }
 
-    .opens.sector-row:hover::after,
+    .opens:is(.sector-row, .data-tile):hover::after,
     :is(.tl-item, .directory tr):hover .opens::after {
       border-color: var(--blue);
       translate: 0.3125rem;

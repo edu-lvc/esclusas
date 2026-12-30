@@ -2462,67 +2462,93 @@ test('the built site serves every static route without JavaScript, under a stric
       await uiContext.close();
     });
 
-    await t.test('/mis-entidades/ shows only the incidents of the marked entities and keeps the list in the browser', async () => {
+    await t.test('/mis-entidades/ finds entities, shows only the incidents of the chosen ones, and keeps the list in the browser', async () => {
       const own = await browser.newContext();
       const mine = await own.newPage();
       const requests = [];
       const shownIds = () => mine.locator('[data-incident-row]:visible').evaluateAll((rows) => rows.map((row) => row.dataset.id));
-      const stored = () => mine.evaluate(() => localStorage.getItem('esclusas-mis-entidades'));
+      const stored = () => mine.evaluate(() => JSON.parse(localStorage.getItem('esclusas-mis-entidades')));
       const idsOf = (entityId) => oracle.incidentes.filter(({ entidad_id }) => entidad_id === entityId).map(({ id }) => id);
+      const search = mine.getByRole('searchbox', { name: 'Agregue una entidad' });
+      const chipsOf = (list) => mine.locator(`${list} [data-entity]:visible`).evaluateAll((chips) => chips.map((chip) => chip.dataset.entity));
+      const found = mine.locator('[data-my-found]');
+      const status = mine.locator('[data-my-status]');
 
       await open(mine, '/mis-entidades/');
-      const status = mine.locator('[data-my-status]');
-      const clear = mine.locator('[data-my-clear]');
-      assert.equal(await status.textContent(), 'Aún no ha marcado ninguna entidad.');
       assert.deepEqual(await shownIds(), []);
-      assert.equal(await mine.locator('[data-my-exposed]').isVisible(), false);
-      assert.equal(await clear.isDisabled(), true);
+      for (const section of ['[data-my-chosen]', '[data-my-exposed]', '[data-my-results]']) {
+        assert.equal(await mine.locator(section).isVisible(), false, `${section}: nothing to show yet`);
+      }
+      // Without a search, the page suggests the entities with more incidents.
+      const suggested = await chipsOf('[data-my-options]');
+      const byIncidents = oracle.entidades.toSorted((a, b) => idsOf(b.id).length - idsOf(a.id).length).slice(0, suggested.length);
+      assert.ok(suggested.length > 0 && suggested.length <= 8);
+      assert.deepEqual(
+        suggested.map((id) => idsOf(id).length).sort((a, b) => b - a),
+        byIncidents.map(({ id }) => idsOf(id).length),
+      );
 
+      // The search forgives accents and knows the short name. Enter adds the first match.
       mine.on('request', (request) => requests.push(request.url()));
-      const entityId = oracle.incidentes[0].entidad_id;
-      const box = mine.locator(`[data-my-entity][value="${entityId}"]`);
-      await box.check();
-      assert.deepEqual(sorted(await shownIds()), sorted(idsOf(entityId)), 'Expected only the incidents of the marked entity');
-      assert.match(await status.textContent(), /^1 entidad marcada, /);
-      assert.equal(await stored(), JSON.stringify([entityId]));
+      await search.fill('CLINICA');
+      assert.deepEqual(await chipsOf('[data-my-options]'), ['clinica-bahia-azul']);
+      assert.equal(await found.textContent(), '1 entidad encontrada.');
+      await search.press('Enter');
+      assert.deepEqual(await chipsOf('[data-my-list]'), ['clinica-bahia-azul']);
+      assert.deepEqual(await stored(), ['clinica-bahia-azul']);
+      assert.equal(await search.inputValue(), '');
+      assert.deepEqual(sorted(await shownIds()), sorted(idsOf('clinica-bahia-azul')), 'Expected only the incidents of the chosen entity');
+      assert.match(await status.textContent(), /^1 entidad en su lista, 2 incidentes documentados\.$/);
+      await search.fill('no existe');
+      assert.deepEqual(await chipsOf('[data-my-options]'), []);
+      assert.match(await found.textContent(), /^Ninguna entidad coincide/);
+      await search.fill('');
 
-      // Refuted incidents stay listed, but add no exposed data.
-      const refuted = oracle.incidentes.filter(({ estado }) => estado === 'desmentido');
-      for (const { id, entidad_id } of oracle.incidentes) {
-        await mine.locator(`[data-my-entity][value="${entidad_id}"]`).check();
-        assert.ok((await shownIds()).includes(id), `${id}: expected the incident once its entity is marked`);
+      // Every other entity, from the keyboard. Refuted incidents stay listed, but add no exposed data.
+      for (const { id, nombre } of oracle.entidades) {
+        if (id === 'clinica-bahia-azul') continue;
+        await search.fill(nombre);
+        await mine.locator(`[data-my-options] [data-entity="${id}"] button`).press('Enter');
+        assert.equal(await mine.evaluate(() => document.activeElement !== document.body), true, `${id}: the keyboard must keep its place`);
       }
       assert.equal((await shownIds()).length, oracle.incidentes.length);
-      const expected = new Set(
-        oracle.incidentes.filter((incidente) => !refuted.includes(incidente)).flatMap(({ datos_expuestos }) => datos_expuestos),
+      const active = oracle.incidentes.filter(({ estado }) => estado !== 'desmentido');
+      const expected = [...new Set(active.flatMap(({ datos_expuestos }) => datos_expuestos))].map((dato) => [
+        dato,
+        sorted(new Set(active.filter(({ datos_expuestos }) => datos_expuestos.includes(dato)).map((incidente) => oracle.entidadOf(incidente).nombre))),
+      ]);
+      const cards = await mine.locator('[data-category]:visible').evaluateAll((items) =>
+        items.map((item) => [item.dataset.category, [...item.querySelectorAll('[data-category-entity]:not([hidden])')].map((name) => name.textContent.trim())]),
       );
-      assert.deepEqual(
-        sorted(await mine.locator('[data-category]:visible').evaluateAll((items) => items.map((item) => item.dataset.category))),
-        sorted([...expected]),
-      );
+      assert.deepEqual(sorted(cards.map(([dato, names]) => `${dato}: ${sorted(names)}`)), sorted(expected.map(([dato, names]) => `${dato}: ${names}`)));
+
       // A lazy logo would load once its row scrolls into view, and a hovered link could be prefetched.
       await mine.locator('[data-incident-row]').last().scrollIntoViewIfNeeded();
       await mine.locator('[data-incident-row] a').last().hover();
       await mine.waitForTimeout(500);
-      assert.equal(await mine.locator('[data-my-results] img[loading="lazy"]').count(), 0);
-      assert.deepEqual(requests, [], 'Marking entities must not make any request');
+      assert.equal(await mine.locator('[data-my-entities] img[loading="lazy"]').count(), 0);
+      assert.deepEqual(requests, [], 'Choosing entities must not make any request');
       const { violations } = await new AxeBuilder({ page: mine }).withTags(WCAG_TAGS).analyze();
-      assert.deepEqual(violations.map(({ id }) => id), [], 'axe with every entity marked');
+      assert.deepEqual(violations.map(({ id }) => id), [], 'axe with every entity chosen');
 
       await mine.reload({ waitUntil: 'load' });
-      assert.equal(await box.isChecked(), true, 'The list must survive a reload');
+      assert.equal((await chipsOf('[data-my-list]')).length, oracle.entidades.length, 'The list must survive a reload');
       assert.equal((await shownIds()).length, oracle.incidentes.length);
 
-      await clear.click();
+      // One entity leaves with its chip, and all of them with one button.
+      await mine.getByRole('button', { name: /^Quitar .*Clínica/ }).click();
+      assert.equal((await shownIds()).length, oracle.incidentes.length - 2);
+      assert.equal((await stored()).includes('clinica-bahia-azul'), false);
+      await mine.getByRole('button', { name: 'Borrar la lista' }).click();
       assert.equal(await stored(), null, 'Clearing the list must remove it from storage');
       assert.deepEqual(await shownIds(), []);
-      assert.equal(await mine.evaluate(() => document.activeElement?.hasAttribute('data-my-entity')), true);
+      assert.equal(await search.evaluate((input) => input === document.activeElement), true);
 
       // Damaged or unknown stored values are ignored.
       for (const value of ['{', '{"a":1}', '["no-existe", 7]']) {
         await mine.evaluate((text) => localStorage.setItem('esclusas-mis-entidades', text), value);
         await mine.reload({ waitUntil: 'load' });
-        assert.equal(await status.textContent(), 'Aún no ha marcado ninguna entidad.', `Stored value ${value}`);
+        assert.equal(await mine.locator('[data-my-chosen]').isVisible(), false, `Stored value ${value}`);
       }
       await own.close();
 

@@ -145,6 +145,10 @@ export function compareIncidentItems(a: SortableIncidentItem, b: SortableInciden
   return compareDatesDesc(a.date, b.date) || compareIdAsc();
 }
 
+/** What /mis-entidades/ shows before a search: in the page from the server, and again from its script. */
+export const ENTITY_SUGGESTIONS = 8;
+export const SUGGESTIONS_NOTE = 'Estas son las que tienen más incidentes.';
+
 export function buildEntitySearchHaystack(input: EntitySearchInput): string {
   return normalizeText(
     [

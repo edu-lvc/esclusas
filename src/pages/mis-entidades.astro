@@ -1,9 +1,13 @@
 ---
+import '../styles/filter-bar.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import DataIcon from '../components/DataIcon.astro';
+import EntityChip from '../components/EntityChip.astro';
 import IncidentList from '../components/IncidentList.astro';
 import { loadValidatedCatalog } from '../lib/catalog';
 import { buildJsonExport, plainRecords } from '../lib/export';
-import { capitalize, DATOS_EXPUESTOS_LABELS } from '../lib/labels';
+import { capitalize, DATOS_EXPUESTOS_LABELS, TIPO_ENTIDAD_LABELS } from '../lib/labels';
+import { buildEntitySearchHaystack, ENTITY_SUGGESTIONS, SUGGESTIONS_NOTE } from '../lib/listing';
 import { guideUrl, ROUTES } from '../lib/routes';
 import { EXPOSED_DATA_CATEGORIES } from '../lib/schemas';
 
@@ -11,26 +15,32 @@ const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
 const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
 const byEntity = Map.groupBy(catalog.incidentes, ({ entidad }) => entidad.id);
 
+// The page suggests the first ones: those with more incidents.
 const choices = entidades
   .map((entidad) => {
     const history = byEntity.get(entidad.id) ?? [];
     // A refuted incident stays in the list of incidents, but it exposed no data.
     const exposed = history.filter(({ estado }) => estado !== 'desmentido').flatMap(({ datos_expuestos }) => datos_expuestos);
-    return { entidad, incidents: history.map(({ id }) => id), exposed: [...new Set(exposed)] };
+    return {
+      entidad,
+      incidents: history.map(({ id }) => id),
+      exposed: [...new Set(exposed)],
+      haystack: buildEntitySearchHaystack({ ...entidad, tipoLabel: TIPO_ENTIDAD_LABELS[entidad.tipo] }),
+    };
   })
-  .sort((a, b) => a.entidad.nombre.localeCompare(b.entidad.nombre, 'es'));
+  .sort((a, b) => b.incidents.length - a.incidents.length || a.entidad.nombre.localeCompare(b.entidad.nombre, 'es'));
 
 const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some(({ exposed }) => exposed.includes(category)));
 ---
 
 <BaseLayout
   title="Mis entidades"
-  description="Marque las entidades que tienen sus datos y vea sus incidentes documentados y qué hacer. La lista se guarda solo en su navegador."
+  description="Busque las entidades que tienen sus datos y vea sus incidentes documentados y qué hacer. La lista se guarda solo en su navegador."
 >
   <h1>Mis entidades</h1>
   <p class="lead">
-    Marque su banco, su clínica o las instituciones donde hizo trámites. Verá sus incidentes documentados y qué hacer según el
-    dato expuesto.
+    Agregue su banco, su clínica o las instituciones donde hizo trámites. Verá los incidentes documentados de cada
+    entidad y qué hacer según los datos expuestos.
   </p>
   <p class="note">
     La lista se guarda solo en este navegador y no se envía a Esclusas. Quien use este mismo navegador podrá verla.
@@ -48,33 +58,53 @@ const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some
       <p class="empty">Aún no hay entidades registradas.</p>
     ) : (
       <div data-my-entities>
-        <section class="section">
-          <h2 id="elegir-entidades">Elija las entidades</h2>
-          <ul class="choices" role="list" aria-labelledby="elegir-entidades">
-            {choices.map(({ entidad, incidents, exposed }) => (
-              <li>
-                <label class="choice">
-                  <input
-                    type="checkbox"
-                    value={entidad.id}
-                    autocomplete="off"
-                    data-my-entity
-                    data-incidents={incidents.join(' ')}
-                    data-exposed={exposed.join(' ')}
-                  />
-                  <span>
-                    {entidad.nombre}
-                    {entidad.siglas && <span class="choice-short">{' '}({entidad.siglas})</span>}
-                  </span>
-                </label>
+        <form class="my-search" role="search" data-my-search>
+          <label for="buscar-mi-entidad">Agregue una entidad</label>
+          <div class="filter-search-field">
+            <svg class="filter-search-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <circle cx="8.75" cy="8.75" r="5.75" fill="none" stroke="currentColor" stroke-width="1.75" />
+              <path d="M13.25 13.25L17 17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+            </svg>
+            <input
+              id="buscar-mi-entidad"
+              type="search"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="done"
+              placeholder="Nombre, siglas o sector"
+            />
+          </div>
+          <p class="note" role="status" data-my-found>{SUGGESTIONS_NOTE}</p>
+          <ul class="chips" role="list" data-my-options>
+            {choices.map(({ entidad, incidents, exposed, haystack }, index) => (
+              <li
+                hidden={index >= ENTITY_SUGGESTIONS}
+                data-entity={entidad.id}
+                data-name={entidad.nombre}
+                data-search={haystack}
+                data-incidents={incidents.join(' ')}
+                data-exposed={exposed.join(' ')}
+              >
+                <EntityChip entidad={entidad} button>
+                  <svg class="chip-sign" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M8 3v10M3 8h10" />
+                  </svg>
+                </EntityChip>
               </li>
             ))}
           </ul>
-          <div class="choice-bar">
-            <p role="status" data-my-status />
-            <button type="button" data-my-clear disabled>Borrar mi lista</button>
+        </form>
+
+        <section class="section" data-my-chosen hidden>
+          <div class="section-bar">
+            <h2 id="mi-lista">Su lista</h2>
+            <button class="my-clear" type="button" data-my-clear>Borrar la lista</button>
           </div>
+          <ul class="chips" role="list" aria-labelledby="mi-lista" data-my-list />
         </section>
+        <p class="my-status" role="status" data-my-status />
 
         <section class="section" data-my-exposed hidden>
           <h2>Qué hacer según el dato</h2>
@@ -82,10 +112,18 @@ const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some
             Estos datos figuran en los incidentes de sus entidades. Eso no confirma que los suyos estén entre ellos: pregunte a
             la entidad.
           </p>
-          <ul>
+          <ul class="data-tiles" role="list">
             {usedCategories.map((category) => (
-              <li data-category={category}>
-                <a href={guideUrl(category)}>{capitalize(DATOS_EXPUESTOS_LABELS[category])}</a>
+              <li class="data-tile opens" data-category={category}>
+                <DataIcon category={category} />
+                <div>
+                  <h3>
+                    <a href={guideUrl(category)}>
+                      <span class="runs">{capitalize(DATOS_EXPUESTOS_LABELS[category])}</span>
+                    </a>
+                  </h3>
+                  <p data-category-entities />
+                </div>
               </li>
             ))}
           </ul>
@@ -93,7 +131,7 @@ const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some
 
         <section class="section" data-my-results hidden>
           <h2>Incidentes de sus entidades</h2>
-          {/* Lazy logos would load when a row appears, and tell the server which entities the visitor marked. */}
+          {/* Lazy logos would load when a row appears, and tell the server which entities the visitor chose. */}
           <IncidentList
             incidentes={catalog.incidentes}
             emptyMessage="Aún no hay incidentes documentados."
@@ -101,7 +139,7 @@ const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some
           />
         </section>
 
-        <p class="note choice-note">
+        <p class="note my-note">
           Que una entidad no tenga incidentes aquí no significa que no haya sufrido ninguno. Para enterarse de los nuevos, siga
           el <a href={ROUTES.rss}>canal RSS</a>.
         </p>
@@ -118,78 +156,142 @@ const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some
   @layer reset, base, layout, components, utilities;
 
   @layer components {
-    .choices {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-      gap: 0.25rem 1rem;
+    .my-search {
+      margin-block-start: 2rem;
+    }
+
+    .my-search label {
+      display: block;
+      margin-block-end: 0.5rem;
+      font-size: var(--text-lg);
+      font-weight: 600;
+    }
+
+    .my-search .filter-search-field {
+      max-inline-size: none;
+      min-block-size: 3rem;
+    }
+
+    .my-search input {
+      font-size: var(--text-md);
+    }
+
+    .my-search .note {
+      min-block-size: 1.5em;
+      margin-block: 0.75rem 0.5rem;
+    }
+
+    .chip-sign {
+      flex: none;
+      fill: none;
+      stroke: var(--blue);
+      stroke-width: 1.75;
+      stroke-linecap: round;
+    }
+
+    /* In the list of the visitor the plus turns into a cross. */
+    [data-my-list] .chip-sign {
+      rotate: 45deg;
+      stroke: var(--ink-soft);
+    }
+
+    .section-bar {
+      align-items: center;
+    }
+
+    .section-bar h2 {
       margin: 0;
+    }
+
+    .my-clear {
+      min-block-size: 2.25rem;
+      padding-inline: 0.875rem;
+      border: 1px solid var(--border-control);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      font: 500 var(--text-sm) / 1.3 var(--font-ui);
+      cursor: pointer;
+    }
+
+    .my-status {
+      margin-block: 1rem 0;
+      color: var(--ink-soft);
+    }
+
+    .data-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem;
+      margin: 1.25rem 0 0;
       padding: 0;
       list-style: none;
     }
 
-    .choice {
+    .data-tile {
+      position: relative;
       display: flex;
-      align-items: flex-start;
-      gap: 0.625rem;
-      padding: 0.625rem;
-      border-radius: 0.5rem;
-      line-height: 1.4;
-      cursor: pointer;
+      align-items: center;
+      gap: 0.875rem;
+      padding: 0.875rem 1.125rem 0.875rem 1rem;
+      border: 1px solid var(--rule-strong);
+      border-radius: 0.75rem;
     }
 
-    .choice:hover,
-    .choice:has(input:checked) {
-      background: var(--band);
+    .data-tile > div {
+      flex: 1;
+      min-inline-size: 0;
     }
 
-    .choice input {
-      flex: none;
-      width: 1.125rem;
-      height: 1.125rem;
+    .data-tile h3 {
+      margin: 0;
+      font-size: var(--text-md);
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .data-tile a {
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    /* The whole tile opens the steps for that data. */
+    .data-tile a::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    .data-tile p {
       margin: 0.125rem 0 0;
-      accent-color: var(--navy);
-    }
-
-    .choice-short {
       color: var(--ink-soft);
+      font-size: var(--text-sm);
+      line-height: 1.45;
     }
 
-    .choice-note {
+    .data-tile p :global(span + span::before) {
+      content: ', ';
+    }
+
+    .my-note {
       margin-block-start: 2rem;
     }
 
-    .choice-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem 1.25rem;
-      margin-block-start: 1.25rem;
-    }
+    @media (prefers-reduced-motion: no-preference) {
+      [data-my-list] li {
+        animation: chip-in 0.32s var(--ease-out);
+      }
 
-    .choice-bar p {
-      margin: 0;
-    }
-
-    .choice-bar button {
-      min-block-size: 2.25rem;
-      padding-inline: 0.875rem;
-      border: 1px solid var(--border-control);
-      border-radius: 0.5rem;
-      background: var(--paper);
-      color: var(--ink);
-      font: inherit;
-      font-size: var(--text-sm);
-      cursor: pointer;
-    }
-
-    .choice-bar button:disabled {
-      opacity: 0.5;
-      cursor: default;
+      @keyframes chip-in {
+        from {
+          opacity: 0;
+          scale: 0.9;
+        }
+      }
     }
 
     @media (pointer: coarse) {
-      .choice-bar button {
+      .my-clear {
         min-block-size: 2.75rem;
       }
     }
