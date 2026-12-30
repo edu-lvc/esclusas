@@ -1793,12 +1793,20 @@ test('the built site serves every static route without JavaScript, under a stric
       const ui = await uiContext.newPage();
       await open(ui, '/');
       const wrapped = [];
+      const brokenNames = [];
       for (let width = 320; width <= 1280; width += 20) {
         await ui.setViewportSize({ width, height: 800 });
+        const nameLines = await ui.locator('.site-header .brand').getByText('Esclusas', { exact: true }).evaluate((name) => {
+          const text = document.createRange();
+          text.selectNodeContents(name);
+          return text.getClientRects().length;
+        });
+        if (nameLines !== 1) brokenNames.push(width);
         const [brand, toggle] = await Promise.all(['.brand', '.theme-toggle'].map((selector) => ui.locator('.site-header').locator(selector).boundingBox()));
         if (toggle.y >= brand.y + brand.height || brand.y >= toggle.y + toggle.height) wrapped.push(width);
       }
       assert.deepEqual(wrapped, [], 'The brand and the last control of the header must share a row');
+      assert.deepEqual(brokenNames, [], 'The name of the site must stay on one line');
       await uiContext.close();
     });
 

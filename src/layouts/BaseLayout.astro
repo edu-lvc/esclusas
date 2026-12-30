@@ -392,6 +392,7 @@ const isSectionActive = (prefixes: readonly string[]) => prefixes.some((prefix) 
       line-height: 1;
       letter-spacing: -0.02em;
       text-decoration: none;
+      white-space: nowrap;
     }
 
     .site-header-actions {
@@ -797,6 +798,8 @@ const isSectionActive = (prefixes: readonly string[]) => prefixes.some((prefix) 
       position: absolute;
       inset-block-start: calc(50% - 20rem);
       inset-inline-start: 52%;
+      /* The leak runs past the drawing, up to the edge of the window. */
+      overflow: visible;
     }
 
     .site-footer-inner {
