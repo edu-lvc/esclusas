@@ -93,16 +93,6 @@ export function reportYears(incidents: readonly Pick<FilterableIncident, 'fecha_
     .reverse();
 }
 
-/** Incidents per month of one year, January first. The months without incidents stay, as in the chart of years. */
-export function countByMonth(incidents: readonly Pick<FilterableIncident, 'fecha_publicacion'>[]): number[] {
-  const counts = Array.from({ length: 12 }, () => 0);
-  for (const { fecha_publicacion } of incidents) {
-    const month = Number(fecha_publicacion.slice(5, 7)) - 1;
-    counts[month] = (counts[month] ?? 0) + 1;
-  }
-  return counts;
-}
-
 /** Totals of the follow-up fields. An incident without `seguimiento` counts apart, never as "sin constancia". */
 export function summarizeFollowUp(incidents: readonly Pick<Incidente, 'seguimiento'>[]) {
   const followed = incidents.flatMap(({ seguimiento }) => (seguimiento ? [seguimiento] : []));

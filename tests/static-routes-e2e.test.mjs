@@ -314,6 +314,21 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.ok(!sitemap.includes('<lastmod>'), 'Expected no fabricated lastmod in an empty catalog sitemap');
     });
 
+    // The fixtures have no year with enough incidents for a report: two more in 2025 make it. The oracle leaves them out.
+    useContent(dir, FIXTURES_DIR);
+    const source = join(dir, 'src/content/incidentes/2025-02-clinica-bahia-azul-ransomware.yaml');
+    for (const [month, investigacion, aviso] of [['04', 'abierta', 'realizado'], ['05', 'sin_constancia', 'sin_constancia']]) {
+      const id = `2025-${month}-clinica-bahia-azul-copia`;
+      const copy = readFileSync(source, 'utf-8')
+        .replace(/^id: .*$/m, `id: ${id}`)
+        .replace(/^fecha_publicacion: .*$/m, `fecha_publicacion: "2025-${month}-20"`)
+        .replace(/^fecha_revision: .*$/m, `fecha_revision: "2025-${month}-25"`);
+      const followUp = `seguimiento:\n  investigacion: ${investigacion}\n  sancion: sin_constancia\n  aviso_afectados: ${aviso}\n  ultima_novedad: "2025-${month}-20"\n`;
+      writeFileSync(join(dir, `src/content/incidentes/${id}.yaml`), `${copy.trimEnd()}\n${followUp}`);
+    }
+    const reportBuild = await run(ASTRO_BIN, ['build', '--force'], dir);
+    assert.equal(reportBuild.status, 0, `Expected the year with a report to build:\n${reportBuild.output}`);
+    const reportHtml = readFileSync(join(assets, 'informe/2025/index.html'), 'utf-8');
     useContent(dir, FIXTURES_DIR);
 
     await t.test('the validator scans layouts, components, and styles, and needs the allowlist for the contact mailbox', async () => {
@@ -965,6 +980,31 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.equal(await page.locator('#aviso ol > li').count(), 5, 'Expected the five points of a breach notice');
       assert.ok((await hrefsOf(page.getByRole('navigation', { name: 'En esta página' }).locator('a'))).includes('#aviso'));
       for (const dato of Object.keys(DATO_TEXT)) assert.equal(await page.locator(`[id="${dato}"]`).count(), 1, `Expected advice for ${dato}`);
+    });
+
+    await t.test('the report of a year draws each incident once, in its month and with its risk', async () => {
+      const report = await noScript.newPage();
+      await report.setContent(reportHtml);
+      const months = await report.locator('[data-month]').evaluateAll((columns) =>
+        columns.map((column) => [...column.querySelectorAll('a[data-unit]')].map((unit) => `${unit.getAttribute('href')} ${unit.dataset.risk}`)),
+      );
+      const year = [
+        ...oracle.incidentes.filter(({ fecha_publicacion }) => fecha_publicacion.startsWith('2025')),
+        ...['04', '05'].map((month) => ({ id: `2025-${month}-clinica-bahia-azul-copia`, fecha_publicacion: `2025-${month}-20`, riesgo: oracle.incidentes.find(({ id }) => id === '2025-02-clinica-bahia-azul-ransomware').riesgo })),
+      ];
+      assert.equal(months.length, 12);
+      months.forEach((units, index) => {
+        const expected = year.filter(({ fecha_publicacion }) => Number(fecha_publicacion.slice(5, 7)) === index + 1).map((incidente) => `${incidentPath(incidente)} ${incidente.riesgo}`);
+        assert.deepEqual(sorted(units), sorted(expected), `month ${index + 1}`);
+      });
+      // The page used to repeat the whole register under its figures.
+      assert.equal(await report.locator('main article').count(), 0);
+      const followed = await report.locator('[data-follow-up]').evaluateAll((rows) =>
+        rows.map((row) => [row.querySelectorAll('[data-square]').length, row.querySelectorAll('[data-square="si"]').length, row.querySelector('[data-figure]').textContent.trim()]),
+      );
+      // Investigation, sanction and notice, over the two incidents with a follow-up.
+      assert.deepEqual(followed, [[2, 1, '1 de 2'], [2, 0, '0 de 2'], [2, 1, '1 de 2']]);
+      await report.close();
     });
 
     await t.test('without JavaScript, the guide for entities lists what articles 37 and 38 of the decree require', async () => {

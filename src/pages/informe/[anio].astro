@@ -2,28 +2,27 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import CopyCitation from '../../components/CopyCitation.astro';
-import CountBars from '../../components/CountBars.astro';
-import IncidentList from '../../components/IncidentList.astro';
+import FollowUpSquares from '../../components/FollowUpSquares.astro';
+import IncidentUnits from '../../components/IncidentUnits.astro';
+import RiskBars from '../../components/RiskBars.astro';
+import RiskLegend from '../../components/RiskLegend.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { loadValidatedCatalog } from '../../lib/catalog';
 import { buildJsonExport, plainRecords } from '../../lib/export';
 import {
-  AVISO_LABELS,
   capitalize,
   countLabel,
   DATOS_EXPUESTOS_LABELS,
-  ESTADO_LABELS,
   formatDate,
-  formatList,
+  formatNumber,
   GRUPO_SECTOR_LABELS,
-  INVESTIGACION_LABELS,
-  RIESGO_LABELS,
-  SANCION_LABELS,
+  TIPO_ENTIDAD_LABELS,
+  TIPO_INCIDENTE_LABELS,
 } from '../../lib/labels';
-import { entityUrl, exposedDataFilterUrl, publicationYear, reportUrl, riskFilterUrl, ROUTES, sectorUrl } from '../../lib/routes';
+import { publicationYear, reportUrl, ROUTES, sectorUrl, yearFilterUrl } from '../../lib/routes';
 import { SECTOR_GROUPS, sectorGroupOf } from '../../lib/schemas';
 import { buildBreadcrumbJsonLd } from '../../lib/seo';
-import { countByMonth, repeatEntities, reportYears, summarizeFollowUp, summarizeIncidents } from '../../lib/stats';
+import { repeatEntities, reportYears, summarizeFollowUp, summarizeIncidents } from '../../lib/stats';
 
 export const getStaticPaths = (async () => {
   const { incidentes } = plainRecords(await loadValidatedCatalog());
@@ -32,113 +31,104 @@ export const getStaticPaths = (async () => {
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
-const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-
 const { year } = Astro.props;
 const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
 const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
 const matching = catalog.incidentes.filter((incidente) => publicationYear(incidente) === year);
-const { statuses, risks, exposedData, undrawnData } = summarizeIncidents(matching);
+const previousYear = String(Number(year) - 1);
+const previousCount = catalog.incidentes.filter((incidente) => publicationYear(incidente) === previousYear).length;
+const { statuses, risks, entityTypes, exposedData, undrawnData, attacks } = summarizeIncidents(matching);
 const withoutCategory = undrawnData.reduce((total, { count }) => total + count, 0);
-const months = countByMonth(matching);
-const followUp = summarizeFollowUp(matching);
-const repeats = repeatEntities(matching);
 const affected = new Set(matching.map(({ entidad }) => entidad.id)).size;
-const sectors = SECTOR_GROUPS.map((group) => ({
-  label: capitalize(GRUPO_SECTOR_LABELS[group]),
-  count: matching.filter(({ entidad }) => sectorGroupOf(entidad) === group).length,
-  href: sectorUrl(group),
-}))
+const repeats = repeatEntities(matching).length;
+const serious = matching.filter(({ riesgo }) => riesgo === 'critico' || riesgo === 'alto').length;
+const confirmed = statuses.find(({ value }) => value === 'confirmado')?.count ?? 0;
+
+const sectors = SECTOR_GROUPS.map((group) => {
+  const incidents = matching.filter(({ entidad }) => sectorGroupOf(entidad) === group);
+  return {
+    label: capitalize(GRUPO_SECTOR_LABELS[group]),
+    href: sectorUrl(group),
+    count: incidents.length,
+    risks: summarizeIncidents(incidents).risks,
+  };
+})
   .filter(({ count }) => count > 0)
   .toSorted((a, b) => b.count - a.count);
+const bars = [
+  { id: 'datos', title: 'Qué datos quedaron expuestos', bars: exposedData.map((bar) => ({ ...bar, label: capitalize(DATOS_EXPUESTOS_LABELS[bar.value]) })) },
+  { id: 'sectores', title: 'A qué sectores afectaron', bars: sectors },
+  { id: 'ataques', title: 'Qué tipos de incidente ocurrieron', bars: attacks.map((bar) => ({ ...bar, label: capitalize(TIPO_INCIDENTE_LABELS[bar.value]) })) },
+  { id: 'entidades', title: 'Qué tipo de entidad los sufrió', bars: entityTypes.map((bar) => ({ ...bar, label: capitalize(TIPO_ENTIDAD_LABELS[bar.value]) })) },
+].filter((chart) => chart.bars.length > 0);
+// One scale for all of them: equal lengths must mean equal counts.
+const largestBar = Math.max(...bars.flatMap((chart) => chart.bars.map(({ count }) => count)));
+
+const followUp = summarizeFollowUp(matching);
+const mentioned = (counts: readonly { value: string; count: number }[]) =>
+  counts.filter(({ value }) => value !== 'sin_constancia').reduce((total, { count }) => total + count, 0);
+
+const figures = [
+  { value: matching.length, label: matching.length === 1 ? 'incidente' : 'incidentes', note: previousCount > 0 && `${formatNumber(previousCount)} en ${previousYear}` },
+  { value: affected, label: affected === 1 ? 'entidad afectada' : 'entidades afectadas', note: repeats > 0 && `${formatNumber(repeats)} con más de un caso` },
+  { value: serious, label: 'de riesgo crítico o alto', note: `de ${formatNumber(matching.length)} incidentes` },
+  { value: confirmed, label: confirmed === 1 ? 'confirmado' : 'confirmados', note: `de ${formatNumber(matching.length)} incidentes` },
+];
+
 // Never empty: a year has a report only when it has incidents.
 const reviewed = matching.map(({ fecha_revision }) => fecha_revision).sort().at(-1) ?? '';
 const title = `Panamá ${year}: el año en incidentes`;
-const breadcrumbs = [{ label: 'Inicio', href: ROUTES.home }, { label: 'Sectores e informes', href: ROUTES.sectors }, { label: `Informe ${year}` }] as const;
+const breadcrumbs = [{ label: 'Inicio', href: ROUTES.home }, { label: 'Sectores', href: ROUTES.sectors }, { label: `Informe ${year}` }] as const;
 const citation = `Esclusas. "${title}". Datos revisados al ${formatDate(reviewed)}. ${new URL(reportUrl(year), Astro.site).href} (CC BY 4.0)`;
-const followUpRows = [
-  { term: 'Investigación', items: followUp.investigacion.map(({ value, count }) => `${INVESTIGACION_LABELS[value]}: ${count}`) },
-  { term: 'Sanción', items: followUp.sancion.map(({ value, count }) => `${SANCION_LABELS[value]}: ${count}`) },
-  { term: 'Aviso a las personas afectadas', items: followUp.aviso.map(({ value, count }) => `${AVISO_LABELS[value]}: ${count}`) },
-];
-
-const sections = [
-  { id: 'cifras', label: 'El año en cifras' },
-  ...(followUp.total > 0 ? [{ id: 'seguimiento', label: 'Qué pasó después' }] : []),
-  ...(repeats.length > 0 ? [{ id: 'reincidentes', label: 'Entidades con más de un incidente en el año' }] : []),
-  { id: 'incidentes', label: `Todos los incidentes de ${year}` },
-  { id: 'citar', label: 'Citar este informe' },
-];
 ---
 
 <BaseLayout
   title={title}
   description={`Informe de Esclusas sobre los incidentes de seguridad y filtraciones de datos publicados en ${year} que afectan a personas en Panamá.`}
   jsonLd={buildBreadcrumbJsonLd(breadcrumbs, Astro.site, Astro.url.pathname)}
-  sections={sections}
+  wide
 >
   <Breadcrumb items={breadcrumbs} />
   <h1>{title}</h1>
-  <p class="lead">
-    Esclusas documentó {countLabel(matching.length, 'incidente publicado', 'incidentes publicados')} en {year}, que afectaron a{' '}
-    {countLabel(affected, 'entidad', 'entidades')}: {formatList(statuses.map(({ value, count }) => `${count} con estado ${ESTADO_LABELS[value]}`))}.
-  </p>
-  <p class="note">
-    Datos revisados al <time datetime={reviewed}>{formatDate(reviewed)}</time>. Se cuentan los incidentes documentados por su
-    fecha de publicación, no todos los que ocurrieron: un aumento puede reflejar más cobertura y no más ataques.
-  </p>
 
-  <section class="section" id="cifras">
-    <h2>El año en cifras</h2>
-    <div class="figures">
-      <CountBars id="informe-meses" title="Incidentes por mes" rows={MONTHS.map((label, index) => ({ label, count: months[index] ?? 0 }))} />
-      <CountBars id="informe-sectores" title="Incidentes por sector" rows={sectors} />
-      <CountBars
-        id="informe-riesgo"
-        title="Incidentes por nivel de riesgo"
-        rows={risks.map(({ value, count }) => ({ label: capitalize(RIESGO_LABELS[value]), count, href: riskFilterUrl(value) }))}
-      />
-      {
-        exposedData.length > 0 && (
-          <CountBars
-            id="informe-datos"
-            title="Incidentes por dato expuesto"
-            rows={exposedData.map(({ value, count }) => ({
-              label: capitalize(DATOS_EXPUESTOS_LABELS[value]),
-              count,
-              href: exposedDataFilterUrl(value),
-            }))}
-          />
-        )
-      }
+  <ul class="report-figures" role="list">
+    {
+      figures.map(({ value, label, note }) => (
+        <li>
+          <strong>{formatNumber(value)}</strong>
+          <span>{label}</span>
+          {note && <small>{note}</small>}
+        </li>
+      ))
+    }
+  </ul>
+
+  <section class="report-section">
+    <IncidentUnits title="Mes a mes" incidentes={matching} />
+    <RiskLegend risks={risks} />
+  </section>
+
+  <section class="report-section">
+    <h2 class="section-title">Qué, a quién y cómo</h2>
+    <div class="report-charts">
+      {bars.map((chart) => <RiskBars {...chart} largest={largestBar} />)}
     </div>
-    <p class="note figures-note">
-      Un incidente se cuenta en cada tipo de dato que expuso.
-      {withoutCategory > 0 && ` En ${countLabel(withoutCategory, 'incidente', 'incidentes')} las fuentes no precisan una categoría principal.`}
-      {' '}Los enlaces abren todos los años del registro.
-    </p>
   </section>
 
   {
     followUp.total > 0 && (
-      <section class="section" id="seguimiento">
-        <h2>Qué pasó después</h2>
-        <dl class="facts">
-          {followUpRows.map(({ term, items }) => (
-            <Fragment>
-              <dt>{term}</dt>
-              <dd>
-                <ul>
-                  {items.map((item) => (
-                    <li>{capitalize(item)}</li>
-                  ))}
-                </ul>
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
-        <p class="note figures-note">
-          Sin constancia no significa que no haya ocurrido, sino que las fuentes revisadas no lo mencionan. Consulte{' '}
+      <section class="report-section">
+        <h2 class="section-title">Qué pasó después</h2>
+        <FollowUpSquares
+          total={followUp.total}
+          rows={[
+            { label: 'Consta una investigación', count: mentioned(followUp.investigacion) },
+            { label: 'Consta una sanción o un acuerdo', count: mentioned(followUp.sancion) },
+            { label: 'La entidad avisó a los afectados', count: mentioned(followUp.aviso) },
+          ]}
+        />
+        <p class="note">
+          Un cuadro vacío no significa que no haya ocurrido, sino que las fuentes revisadas no lo mencionan. Consulte{' '}
           <a href={`${ROUTES.criteria}#seguimiento`}>los criterios de seguimiento</a>.
           {followUp.missing > 0 && ` No se incluyen ${countLabel(followUp.missing, 'incidente', 'incidentes')} sin seguimiento registrado.`}
         </p>
@@ -146,32 +136,21 @@ const sections = [
     )
   }
 
-  {
-    repeats.length > 0 && (
-      <section class="section" id="reincidentes">
-        <h2>Entidades con más de un incidente en el año</h2>
-        <ul>
-          {repeats.map(({ entidad, count }) => (
-            <li>
-              <a href={entityUrl(entidad.id)}>{entidad.nombre}</a>: {count} incidentes
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-
-  <section class="section" id="incidentes">
-    <h2>Todos los incidentes de {year}</h2>
-    <IncidentList incidentes={matching} emptyMessage="Sin incidentes documentados." />
-  </section>
-
-  <section class="section" id="citar">
-    <h2>Citar este informe</h2>
-    <CopyCitation id="cita-informe" text={citation} label="Copiar cita de este informe" />
-    <p>
-      Los datos completos están en <a href={ROUTES.openData}>datos abiertos</a>.
-    </p>
+  <section class="report-section">
+    <div class="report-about">
+      <h2 class="section-title">Sobre estos datos</h2>
+      <p class="report-text">
+        Datos revisados al <time datetime={reviewed}>{formatDate(reviewed)}</time>. Se cuentan solo los incidentes documentados según
+        su fecha de publicación, no todos los que ocurrieron. Un aumento puede reflejar más cobertura y no más ataques. Un incidente se
+        cuenta en cada tipo de dato que expuso.
+        {withoutCategory > 0 && ` En ${countLabel(withoutCategory, 'incidente', 'incidentes')} las fuentes no precisan una categoría principal.`}
+      </p>
+      <p class="report-text">
+        Puede ver <a href={yearFilterUrl(year)}>los incidentes de {year} en el registro</a> o descargar los{' '}
+        <a href={ROUTES.openData}>datos abiertos</a>.
+      </p>
+      <CopyCitation id="cita-informe" text={citation} label="Copiar cita de este informe" />
+    </div>
   </section>
 </BaseLayout>
 
@@ -179,13 +158,69 @@ const sections = [
   @layer reset, base, layout, components, utilities;
 
   @layer components {
-    .figures {
+    .report-figures {
       display: grid;
-      gap: 2.25rem;
+      grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+      gap: 1.5rem 2rem;
+      margin: 2rem 0 0;
+      padding: 0;
+      list-style: none;
     }
 
-    .figures-note {
-      margin-block-start: 1.25rem;
+    .report-figures :is(strong, span, small) {
+      display: block;
+    }
+
+    .report-figures strong {
+      color: var(--navy);
+      font-size: 2.75rem;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .report-figures span {
+      margin-block-start: 0.25rem;
+      font-weight: 500;
+    }
+
+    .report-figures small {
+      color: var(--ink-soft);
+      font-size: var(--text-sm);
+    }
+
+    .report-section {
+      margin-block-start: 2.5rem;
+      padding-block-start: 2rem;
+      border-block-start: 1px solid var(--rule);
+    }
+
+    .report-section .note {
+      max-inline-size: var(--read);
+      margin-block: 1.5rem 0;
+    }
+
+    .report-charts {
+      --label: 10rem;
+
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem 3rem;
+      margin-block-start: 1rem;
+    }
+
+    .report-text {
+      margin-block: 0.75rem;
+    }
+
+    .report-about {
+      max-inline-size: var(--read);
+    }
+
+    @container main (inline-size < 44rem) {
+      .report-charts {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
   }
 </style>

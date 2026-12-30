@@ -10,7 +10,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { countByMonth, repeatEntities, reportYears, summarizeFollowUp, summarizeIncidents } from '../src/lib/stats.ts';
+import { repeatEntities, reportYears, summarizeFollowUp, summarizeIncidents } from '../src/lib/stats.ts';
 
 const incident = (fecha_publicacion, riesgo, tipo, datos_expuestos, estado = 'confirmado', tipo_incidente = 'ransomware') => ({
   fecha_publicacion,
@@ -74,10 +74,6 @@ describe('annual report totals', () => {
     const year = (value, count) => Array.from({ length: count }, () => ({ fecha_publicacion: `${value}-03-01` }));
     assert.deepEqual(reportYears([...year(2024, 5), ...year(2025, 4), ...year(2026, 6)]), ['2026', '2024']);
     assert.deepEqual(reportYears([]), []);
-  });
-
-  it('keeps the twelve months, with zero in the ones without incidents', () => {
-    assert.deepEqual(countByMonth(CATALOG.slice(0, 3)), [1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it('counts an incident without follow-up apart, never as "sin constancia"', () => {
