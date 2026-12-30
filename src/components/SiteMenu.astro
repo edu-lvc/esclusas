@@ -241,11 +241,11 @@ function currentOf(href: string): 'page' | 'true' | undefined {
       }
 
       /*
-       * In a low window the ten rows share the height that the rest of the panel leaves (18.5rem), so the
+       * In a low window the ten rows share the height that the rest of the panel leaves (21rem), so the
        * menu needs no scroll of its own: it would take the first scroll of the visitor, meant for the page.
        */
       a {
-        min-block-size: clamp(1.625rem, (100dvh - 18.5rem) / 10, 2.25rem);
+        min-block-size: clamp(1.5rem, (100dvh - 21rem) / 10, 2.25rem);
         padding-block: 0;
       }
     }

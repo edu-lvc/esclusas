@@ -64,7 +64,7 @@ function resolveIncidents(
 }
 
 /** The latest editorial review in the catalog, or null when it has no incidents. Never the build time. */
-function latestRevision(incidentes: readonly Incidente[]): string | null {
+export function latestRevision(incidentes: readonly Incidente[]): string | null {
   return incidentes.reduce<string | null>(
     (latest, { fecha_revision }) => (latest === null || fecha_revision > latest ? fecha_revision : latest),
     null,

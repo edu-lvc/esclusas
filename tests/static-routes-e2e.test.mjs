@@ -1969,8 +1969,17 @@ test('the built site serves every static route without JavaScript, under a stric
       // The code of the site lives elsewhere: its link says so, to the eye and to a screen reader, and keeps this page open.
       await uiContext.route(`${REPO_URL}**`, (request) => request.fulfill({ body: '' }));
       const opensCode = async (place) => {
-        const code = ui.locator('header').getByRole('link', { name: 'Código en GitHub (se abre en otra pestaña)', exact: true });
+        const code = ui.locator('header').getByRole('link', { name: 'Código fuente (se abre en otra pestaña)', exact: true });
         assert.equal(await code.count(), 1, `${place}: one link to the code`);
+        const wordsWidth = await code.evaluate((link) => {
+          const words = document.createRange();
+          words.selectNode([...link.childNodes].find(({ nodeType, data }) => nodeType === Node.TEXT_NODE && data.trim() === 'Código fuente') ?? link.firstChild);
+          return words.getBoundingClientRect().width;
+        });
+        assert.ok(wordsWidth > 60, `${place}: a mark alone does not say where it leads (${wordsWidth}px of words)`);
+        const updated = ui.locator('header p').filter({ visible: true, hasText: 'Actualizado el' });
+        assert.match(await spokenTextOf(updated), /^Actualizado el \d{1,2} [a-z]{3,4} \d{4}$/, `${place}: date of the register`);
+        assert.equal(await updated.locator('time').getAttribute('datetime'), oracle.actualizado, `${place}: the last review of a record`);
         assert.equal(await code.locator('[data-new-tab]').isVisible(), true, `${place}: the arrow`);
         const before = ui.url();
         const [tab] = await Promise.all([uiContext.waitForEvent('page', { timeout: 5000 }), code.click()]);
