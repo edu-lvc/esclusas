@@ -187,5 +187,11 @@ const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some
       opacity: 0.5;
       cursor: default;
     }
+
+    @media (pointer: coarse) {
+      .choice-bar button {
+        min-block-size: 2.75rem;
+      }
+    }
   }
 </style>
