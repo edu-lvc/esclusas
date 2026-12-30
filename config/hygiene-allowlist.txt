@@ -18,3 +18,4 @@
 
 src/pages/criterios.astro|contacto@esclusas.org|Public contact mailbox for corrections and right of reply
 src/pages/que-hacer.astro|protecciondedatos@antai.gob.pa|Institutional mailbox that the ANTAI publishes for data protection complaints
+src/content/incidentes/2026-12-universidad-de-panama-presunta-filtracion-admision-2027.yaml|incidencias.seguridad@up.ac.pa|Institutional mailbox that the Universidad de Panamá publishes to report suspicious messages

@@ -6,22 +6,25 @@ fecha_publicacion: "2026-12-29"
 riesgo: medio
 personas_afectadas: "Sin cifra oficial. El autor de la publicación afirma tener 20,712 registros de aspirantes, cifra que no ha sido verificada."
 titulo: Presunta filtración de datos de aspirantes a la Universidad de Panamá
-resumen: Una alerta de la plataforma de monitoreo de amenazas Vecert reportó la presunta filtración de datos personales y documentos de aspirantes al año académico 2027 de la Universidad de Panamá. El caso no tiene confirmación oficial ni verificación técnica independiente, según La Estrella de Panamá.
+resumen: La Universidad de Panamá investiga una presunta filtración de datos personales de aspirantes y suspendió temporalmente el acceso a su sistema de admisión. Una alerta de la plataforma de monitoreo de amenazas Vecert había reportado el caso. La universidad no ha confirmado que la filtración ocurriera.
 hechos: |
   El 29 de diciembre de 2026, La Estrella de Panamá informó que la plataforma de monitoreo de amenazas Vecert publicó una alerta preventiva en X sobre la presunta filtración de datos personales y documentos de admisión de entre 20,000 y 21,000 aspirantes de la Universidad de Panamá (UP). La alerta lleva fecha del 29 de diciembre y señala que se procesó a las 12:53 a.m. en hora de Venezuela (11:53 p.m. del 28 de diciembre en Panamá). Según la alerta, la publicación original ofrece datos vinculados al portal de la universidad y a su Sistema de Información Universitaria.
   El autor de esa publicación, cuyo perfil fue creado en diciembre de 2026 y no registra reputación previa, afirmó tener un archivo con 20,712 registros de aspirantes al año académico 2027. También dijo tener 21,000 archivos de cédulas o carnés estudiantiles, 21,000 de historiales o certificados de secundaria, 20,669 fotografías de perfil, 20,000 recibos de pago y 378 documentos de la Secretaría General.
   Vecert indicó que no inspeccionó los archivos y que la única muestra recibida es un registro con los datos personales ocultos. Según La Estrella de Panamá, la estructura de ese registro aporta "una plausibilidad preliminar" respecto al funcionamiento del sistema de admisiones. La alerta advierte que faltan el conjunto completo de datos, los elementos para comprobar su autenticidad, los rastros de cómo habría ocurrido la intrusión y una declaración oficial, por lo que clasifica el incidente como presunto y no confirmado.
-  Esta ficha se apoya en la cobertura de un solo medio (La Estrella de Panamá), que parte de la alerta de Vecert y no constituye una confirmación independiente. No se localizaron otras notas de prensa ni un comunicado de la universidad sobre el caso.
+  Ese mismo día, la universidad informó en un comunicado que investiga la presunta filtración para determinar su veracidad y alcance, y que suspendió temporalmente el acceso al sistema de admisión como medida preventiva. También revisa la integridad de la información académica y de los resultados del proceso.
+  El caso se mantiene como reportado sin confirmar porque la universidad no ha reconocido que la filtración ocurriera. Las cifras y los tipos de archivo que describe esta ficha provienen solo de la alerta de Vecert, y el comunicado no los menciona.
 datos_expuestos:
   - cedula
   - contacto
   - otros
 datos_expuestos_detalle: Según la publicación citada por Vecert, archivos de cédulas o carnés estudiantiles, historiales o certificados de secundaria, fotografías de perfil, recibos de pago y documentos de la Secretaría General. La muestra contiene campos como identificadores personales, número de solicitud, fecha de nacimiento, nacionalidad, correo electrónico personal, teléfono y lugar de residencia (provincia, distrito, corregimiento y barrio). Ninguna autoridad ha verificado la autenticidad de esos archivos.
 respuesta_entidad: |
-  Hasta el 29 de diciembre de 2026 no se localizó un pronunciamiento público de la Universidad de Panamá sobre el caso. La Estrella de Panamá indicó ese día que se aguardaba un pronunciamiento de las autoridades correspondientes.
+  En un comunicado del 29 de diciembre de 2026, la Universidad de Panamá informó que investiga el caso, que mantiene comunicación con el Centro Nacional de Respuesta a Incidentes Cibernéticos (CSIRT Panamá) y que lo pondrá en conocimiento de la Autoridad Nacional de Transparencia y Acceso a la Información (ANTAI).
+  La universidad pidió a los aspirantes no hacer pagos fuera de los canales oficiales, rechazar toda solicitud de dinero para facilitar o garantizar la admisión y no compartir contraseñas ni códigos de verificación. Indicó que informará sobre los resultados de la investigación y cuando el sistema vuelva a estar disponible.
 recomendaciones: |
   - Si es aspirante a la Universidad de Panamá, desconfíe de llamadas, mensajes o correos que mencionen su solicitud de admisión o sus recibos para pedirle pagos, contraseñas o códigos de verificación.
-  - Verifique cualquier cobro o cambio en su trámite de admisión en los canales oficiales de la universidad.
+  - Verifique cualquier cobro o cambio en su trámite de admisión en los canales oficiales de la universidad. No pague a quien ofrezca facilitar o garantizar su admisión.
+  - Reporte cualquier comunicación sospechosa a la universidad, al correo incidencias.seguridad@up.ac.pa o al teléfono 523-5282.
   - Esté atento a solicitudes de crédito, contratos o servicios a su nombre que no haya autorizado.
   - Si sospecha que sus datos personales se usan sin autorización, puede presentar una denuncia ante la Autoridad Nacional de Transparencia y Acceso a la Información (ANTAI).
 fuentes:
@@ -30,9 +33,37 @@ fuentes:
     medio: La Estrella de Panamá
     fecha: "2026-12-29"
     tipo: prensa
-fecha_revision: "2026-12-29"
+  - titulo: Comunicado sobre la presunta filtración de datos personales de aspirantes
+    url: https://www.instagram.com/p/DhjPAqbPZe9/
+    medio: Universidad de Panamá (Instagram)
+    fecha: "2026-12-29"
+    tipo: oficial
+  - titulo: Universidad de Panamá suspende sistema de admisión por posible filtración de datos
+    url: https://www.prensa.com/sociedad/universidad-de-panama-suspende-sistema-de-admision-por-posible-filtracion-de-datos/
+    medio: La Prensa
+    fecha: "2026-12-29"
+    tipo: prensa
+  - titulo: Presunta filtración de datos obliga a Universidad de Panamá a suspender sistema de admisión
+    url: https://www.tvn-2.com/nacionales/presunta-filtracion-datos-obliga-universidad-panama-sistema-admision_1_2277431.html
+    medio: TVN
+    fecha: "2026-12-29"
+    tipo: prensa
+  - titulo: Universidad de Panamá investiga presunta filtración de datos de aspirantes y cierra sistema
+    url: https://www.ecotvpanama.com/nacionales/universidad-panama-investiga-presunta-filtracion-datos-aspirantes-y-cierra-sistema-n6102675
+    medio: ECO TV
+    fecha: "2026-12-29"
+    tipo: prensa
+eventos:
+  - fecha: "2026-12-29"
+    descripcion: "La Universidad de Panamá informó que investiga la presunta filtración y que suspendió temporalmente el acceso al sistema de admisión, según La Prensa."
+    fuente: https://www.prensa.com/sociedad/universidad-de-panama-suspende-sistema-de-admision-por-posible-filtracion-de-datos/
 seguimiento:
   investigacion: sin_constancia
   sancion: sin_constancia
-  aviso_afectados: sin_constancia
+  aviso_afectados: realizado
   ultima_novedad: "2026-12-29"
+  nota: "El aviso es el comunicado preventivo dirigido a los aspirantes. Según TVN, la universidad también avisará a las personas afectadas si se confirma la exposición de datos."
+fecha_revision: "2026-12-29"
+correcciones:
+  - fecha: "2026-12-29"
+    descripcion: Se incorporó el comunicado de la Universidad de Panamá del 29 de diciembre de 2026, con notas de La Prensa, TVN y ECO TV. La ficha indicaba que no se había localizado un pronunciamiento de la universidad. El estado y el nivel de riesgo no cambian.
