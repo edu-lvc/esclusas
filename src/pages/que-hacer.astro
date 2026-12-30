@@ -94,6 +94,7 @@ const STEPS: Record<Category, { risk: string; steps: readonly string[] }> = {
   <nav class="jump" aria-label="Datos expuestos">
     <ul role="list">
       {EXPOSED_DATA_CATEGORIES.map((category) => <li><a href={`#${category}`}>{capitalize(DATOS_EXPUESTOS_LABELS[category])}</a></li>)}
+      <li><a href="#aviso">Revisar el aviso</a></li>
       <li><a href="#entidad">Preguntar a la entidad</a></li>
       <li><a href="#denunciar">Denunciar</a></li>
     </ul>
@@ -132,6 +133,36 @@ const STEPS: Record<Category, { risk: string; steps: readonly string[] }> = {
     ))
   }
 
+  <section class="section" id="aviso">
+    <h2>Revisar el aviso de la entidad</h2>
+    <p>
+      Cuando una violación de seguridad pone en riesgo datos personales, el responsable debe avisar a la ANTAI y a las
+      personas afectadas. El plazo es de 72 horas desde que conoce el incidente. El aviso debe usar un lenguaje claro y
+      decirle, como mínimo:
+    </p>
+    <ol>
+      <li>Qué ocurrió.</li>
+      <li>Qué datos personales quedaron comprometidos.</li>
+      <li>Qué hizo la entidad de inmediato para corregirlo.</li>
+      <li>Qué puede hacer usted para protegerse.</li>
+      <li>Dónde puede obtener más información.</li>
+    </ol>
+    <p>
+      Si falta alguno de estos puntos, <a href="#entidad">pídalo por escrito a la entidad</a>. Si no le responde, puede{' '}
+      <a href="#denunciar">acudir a la ANTAI</a>. Antes de abrir los enlaces de un aviso, confirme que es auténtico: también
+      hay estafas que imitan estos mensajes.
+    </p>
+    <p class="note">
+      Fuente:{' '}
+      <a href="https://gacetas.procuraduria-admon.gob.pa/29296-A_56425.pdf" rel="noopener noreferrer"
+        >artículo 37 del Decreto Ejecutivo 285 de 2021, Gaceta Oficial 29296-A</a
+      >. La ANTAI recordó a las entidades públicas el plazo y el contenido del aviso a la autoridad en su{' '}
+      <a href="https://antai.gob.pa/wp-content/uploads/2026/04/Circular-DS-002-2026.pdf" rel="noopener noreferrer"
+        >Circular DS-002-2026</a
+      >.
+    </p>
+  </section>
+
   <section class="section" id="entidad">
     <h2>Preguntar a la entidad</h2>
     <p>
@@ -143,14 +174,6 @@ const STEPS: Record<Category, { risk: string; steps: readonly string[] }> = {
       <li>Rectificación: 5 días hábiles.</li>
       <li>Oposición: efecto inmediato, salvo motivos legítimos.</li>
     </ul>
-    <p>
-      Además, cuando una violación de seguridad pone en riesgo datos personales, el responsable debe avisar a la ANTAI y a las
-      personas afectadas en un plazo de 72 horas, según los artículos 37 y 38 del Decreto Ejecutivo 285 de 2021{' '}
-      <a
-        href="https://www.telemetro.com/nacionales/antai-advierte-aumento-incidentes-ciberseguridad-y-llama-proteger-los-datos-personales-n6101118"
-        rel="noopener noreferrer">citados por la institución en diciembre de 2026</a
-      >.
-    </p>
   </section>
 
   <section class="section" id="denunciar">
