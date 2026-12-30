@@ -1,0 +1,261 @@
+---
+/**
+ * The menu of the site: the groups of the footer, without the feeds.
+ * It adds the newest annual report, which only exists when a year has enough incidents.
+ */
+import { loadValidatedCatalog } from '../lib/catalog';
+import NewTabMark from './NewTabMark.astro';
+import { REPO_URL, reportUrl, ROUTES } from '../lib/routes';
+import { reportYears } from '../lib/stats';
+
+interface Props {
+  groups: readonly { id: string; title: string; links: readonly { href: string; label: string }[] }[];
+}
+
+/**
+ * Drawn for this menu on a grid of 20. The second path of each icon is the detail that the pointer
+ * draws again, as the mark of the site draws itself on the home page.
+ */
+const ICONS: Record<string, readonly [string, string]> = {
+  [ROUTES.incidents]: [
+    'M5.5 9h9A1.5 1.5 0 0 1 16 10.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9Z',
+    'M7 9V6.25a3 3 0 0 1 5.8-1.1',
+  ],
+  [ROUTES.entities]: [
+    'M5 17V4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V17M3 17h14M8 6.5h.01M12 6.5h.01M8 10h.01M12 10h.01',
+    'M8.5 17v-3h3v3',
+  ],
+  [ROUTES.sectors]: ['M3.5 3.5h5v5h-5zM3.5 11.5h5v5h-5zM11.5 11.5h5v5h-5z', 'M11.5 3.5h5v5h-5z'],
+  [ROUTES.openData]: ['M16 5c0 1.1-2.7 2-6 2S4 6.1 4 5s2.7-2 6-2 6 .9 6 2ZM4 5v10c0 1.1 2.7 2 6 2s6-.9 6-2V5', 'M4 10c0 1.1 2.7 2 6 2s6-.9 6-2'],
+  [ROUTES.guide]: [
+    'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM5.05 5.05l3 3M11.95 11.95l3 3M14.95 5.05l-3 3M8.05 11.95l-3 3',
+    'M12.75 10a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0Z',
+  ],
+  [ROUTES.myEntities]: ['M5.5 3.5h9V17L10 13.75 5.5 17z', 'M8 7.5h4'],
+  [ROUTES.declaration]: ['M11.5 3h-6v14h9V6zM11.5 3v3h3', 'M8 10h4M8 13h4'],
+  [ROUTES.criteria]: ['M10 2.75 16 5v4.5c0 3.6-2.4 6.4-6 7.75-3.6-1.35-6-4.15-6-7.75V5z', 'M7.5 10l1.75 1.75 3.25-3.5'],
+  [ROUTES.entityGuide]: [
+    'M10 5.5C8.5 4.25 6 3.75 3 4v11.5c3-.25 5.5.25 7 1.5 1.5-1.25 4-1.75 7-1.5V4c-3-.25-5.5.25-7 1.5Z',
+    'M10 5.5V17',
+  ],
+  [REPO_URL]: ['M6.5 6 2.5 10l4 4M13.5 6l4 4-4 4', 'M11.5 4.5l-3 11'],
+};
+const REPORT_ICON = ['M2.5 17h15M4.75 17v-6.5M15.25 17V7.5', 'M10 17V3.5'] as const;
+
+/** A record and the profile of an entity belong to a list with another address. */
+const DETAIL_PREFIXES: Record<string, string> = {
+  [ROUTES.incidents]: '/incidente/',
+  [ROUTES.entities]: '/entidad/',
+};
+
+const { pathname } = Astro.url;
+const { incidentes } = await loadValidatedCatalog();
+const [reportYear] = reportYears(incidentes.map(({ data }) => data));
+
+const groups = Astro.props.groups.map(({ links, ...group }) => ({
+  ...group,
+  pages: links
+    .flatMap(({ href, label }) => {
+      const icon = ICONS[href];
+      if (!icon) return [];
+      const page = { href, label, icon };
+      return href === ROUTES.sectors && reportYear
+        ? [page, { href: reportUrl(reportYear), label: `Informe de ${reportYear}`, icon: REPORT_ICON }]
+        : [page];
+    }),
+}));
+
+function currentOf(href: string): 'page' | 'true' | undefined {
+  if (pathname === href) return 'page';
+  const detail = DETAIL_PREFIXES[href];
+  return pathname.startsWith(href) || (detail && pathname.startsWith(detail)) ? 'true' : undefined;
+}
+---
+
+<nav class="main-menu" aria-label="Principal">
+  {
+    groups.map(({ id, title, pages }) => (
+      <div>
+        <p id={`menu-${id}`}>{title}</p>
+        <ul role="list" aria-labelledby={`menu-${id}`}>
+          {pages.map(({ href, label, icon }) => (
+            <li class:list={[href === REPO_URL && 'only-in-drawer']}>
+              <a href={href} aria-current={currentOf(href)} {...(href === REPO_URL && { target: '_blank', rel: 'noopener noreferrer' })}>
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                  <path d={icon[0]} />
+                  <path class="detail" pathLength="1" d={icon[1]} />
+                </svg>
+                {label}
+                {href === REPO_URL && <NewTabMark />}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</nav>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .main-menu {
+      position: relative;
+      z-index: 0;
+      display: grid;
+      gap: 1.25rem;
+      font-size: var(--text-sm);
+      line-height: 1.4;
+    }
+
+    p {
+      margin: 0 0 0.25rem;
+      padding-inline: 0.625rem;
+      color: var(--ink-faint);
+    }
+
+    /* A gap between the rows: two backgrounds that touch would leave a notch between their corners. */
+    ul {
+      display: grid;
+      gap: 0.1875rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    a {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-block-size: 2.25rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.5rem;
+      color: var(--ink-soft);
+      text-decoration: none;
+      transition:
+        color 0.18s,
+        background-color 0.18s,
+        scale 0.16s var(--ease-out);
+    }
+
+    a:active {
+      scale: 0.97;
+    }
+
+    /* The pointer never falls in the gap. */
+    a::before {
+      content: '';
+      position: absolute;
+      inset: -0.09375rem 0;
+    }
+
+    a[aria-current] {
+      background: var(--tint);
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    svg {
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    a :global(.new-tab) {
+      margin-inline-start: auto;
+    }
+
+    .detail {
+      stroke-dasharray: 1;
+      transition: stroke 0.18s;
+    }
+
+    a[aria-current] .detail {
+      stroke: var(--blue);
+    }
+
+    @media (hover: hover) {
+      a:hover {
+        color: var(--navy);
+      }
+
+      a:not([aria-current]):hover {
+        background: var(--band-hover);
+      }
+
+      a:hover .detail {
+        stroke: var(--blue);
+      }
+
+      /* One background glides from link to link. Without anchors, each link has its own. */
+      @supports (anchor-name: --pointed) {
+        a:not([aria-current]):hover {
+          background: none;
+        }
+
+        a:hover {
+          anchor-name: --pointed;
+        }
+
+        .main-menu:has(a:hover)::before {
+          content: '';
+          position: absolute;
+          z-index: -1;
+          position-anchor: --pointed;
+          inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+          border-radius: 0.5rem;
+          background: var(--band-hover);
+          transition: inset 0.24s var(--ease-out);
+        }
+      }
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      a:hover .detail {
+        animation: detail-draw 0.5s var(--ease-out);
+      }
+    }
+
+    @keyframes detail-draw {
+      from {
+        stroke-dashoffset: 1;
+      }
+    }
+
+    @media (width < 80rem) {
+      a {
+        min-block-size: 2.75rem;
+        font-size: var(--text-md);
+      }
+    }
+
+    @media (width >= 80rem) {
+      /* The panel has the code of the site at its foot. */
+      .only-in-drawer {
+        display: none;
+      }
+
+      /*
+       * In a low window the ten rows share the height that the rest of the panel leaves (18.5rem), so the
+       * menu needs no scroll of its own: it would take the first scroll of the visitor, meant for the page.
+       */
+      a {
+        min-block-size: clamp(1.625rem, (100dvh - 18.5rem) / 10, 2.25rem);
+        padding-block: 0;
+      }
+    }
+
+    /* High contrast removes the background of the current section. */
+    @media (forced-colors: active) {
+      a[aria-current] {
+        outline: 2px solid;
+        outline-offset: -2px;
+      }
+    }
+  }
+</style>

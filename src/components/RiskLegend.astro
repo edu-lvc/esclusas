@@ -1,0 +1,32 @@
+---
+/** The risk levels in use and their totals. It names the colors of every chart under it. */
+import type { RiskGroup } from '../lib/charts';
+import { capitalize, formatNumber, RIESGO_LABELS } from '../lib/labels';
+import { riskFilterUrl } from '../lib/routes';
+import '../styles/charts.css';
+
+interface Props {
+  risks: RiskGroup['risks'];
+  /** The totals of the whole register link to its filters. The ones of a part of it would not match them. */
+  linked?: boolean;
+}
+
+const { risks, linked = false } = Astro.props;
+const Item = linked ? 'a' : 'span';
+---
+
+<div class="legend">
+  <span id="leyenda-riesgo" class="legend-title">Nivel de riesgo</span>
+  <ul role="list" aria-labelledby="leyenda-riesgo">
+    {
+      risks.map(({ value, count }) => (
+        <li>
+          <Item class="legend-item" href={linked ? riskFilterUrl(value) : undefined} data-count={count}>
+            <span class={`swatch level-${value}`} aria-hidden="true" />
+            {capitalize(RIESGO_LABELS[value])} <span class="figure">{formatNumber(count)}</span>
+          </Item>
+        </li>
+      ))
+    }
+  </ul>
+</div>

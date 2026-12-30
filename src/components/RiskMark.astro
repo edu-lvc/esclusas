@@ -1,0 +1,17 @@
+---
+/** A bar cut into the risk levels of its incidents, on the scale of `largest`. */
+import { percent, segmentsOf, type RiskGroup } from '../lib/charts';
+
+interface Props {
+  group: RiskGroup;
+  largest: number;
+}
+
+const { group, largest } = Astro.props;
+const segments = segmentsOf(group);
+---
+
+<svg class="mark bar-mark" width={percent(group.count, largest)} height="100%" aria-hidden="true" data-mark>
+  {segments.map(({ value, start, size }) => <rect class={`level-${value}`} height="100%" x={start} width={size} data-risk={value} />)}
+  {segments.slice(1).map(({ start }) => <line y2="100%" x1={start} x2={start} />)}
+</svg>

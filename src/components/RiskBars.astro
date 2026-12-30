@@ -1,0 +1,47 @@
+---
+/** One bar per group, cut by risk level. The figure is always written, so color is never alone. */
+import RiskMark from './RiskMark.astro';
+import RiskTip from './RiskTip.astro';
+import { spokenFigure, type RiskBar } from '../lib/charts';
+import { formatNumber } from '../lib/labels';
+import '../styles/charts.css';
+
+interface Props {
+  /** Name of the chart, unique in the page. */
+  id: string;
+  title: string;
+  bars: readonly RiskBar[];
+  /** The count that fills the width. Charts that stand side by side share it. */
+  largest?: number;
+}
+
+const { id, title, bars, largest = Math.max(...bars.map(({ count }) => count)) } = Astro.props;
+---
+
+<div class="chart">
+  <h3 id={`grafica-${id}`}>{title}</h3>
+  <ul class="bars" role="list" aria-labelledby={`grafica-${id}`} data-chart={id}>
+    {
+      bars.map((bar) => {
+        const Bar = bar.href ? 'a' : 'span';
+        return (
+          <li>
+            <Bar class="bar" href={bar.href} data-count={bar.count}>
+              <span class="visually-hidden">
+                {bar.label}: {spokenFigure(bar)}
+              </span>
+              <span class="bar-label" aria-hidden="true">
+                <span class="runs">{bar.label}</span>
+              </span>
+              <span class="bar-plot" aria-hidden="true">
+                <RiskMark group={bar} largest={largest} />
+                <span class="figure">{formatNumber(bar.count)}</span>
+              </span>
+              <RiskTip title={bar.label} risks={bar.risks} />
+            </Bar>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>

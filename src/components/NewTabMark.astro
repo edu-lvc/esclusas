@@ -1,0 +1,31 @@
+---
+/** The end of a link that opens another tab: an arrow for the eye, and its words for a screen reader. */
+---
+
+<span class="visually-hidden">(se abre en otra pestaña)</span>
+<svg class="new-tab" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" data-new-tab>
+  <path d="M3 9l6-6M4.25 3H9v4.75"></path>
+</svg>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .new-tab {
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: translate 0.32s var(--ease-out);
+    }
+
+    /* It leaves towards where it points. */
+    @media (hover: hover) {
+      :global(a:hover) > .new-tab {
+        translate: 0.125rem -0.125rem;
+      }
+    }
+  }
+</style>

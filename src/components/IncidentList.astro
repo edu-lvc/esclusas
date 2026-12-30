@@ -109,10 +109,12 @@ const statusClassOf = (estado: ExportedIncident['estado']) => {
                                 <>
                                   {entidad.nombre}
                                   <span class="visually-hidden">: </span>
-                                  <span class="tl-title">{incidente.titulo}</span>
+                                  <span class="tl-title">
+                                    <span class="runs">{incidente.titulo}</span>
+                                  </span>
                                 </>
                               ) : (
-                                incidente.titulo
+                                <span class="runs">{incidente.titulo}</span>
                               )}
                             </a>
                           </Heading>
@@ -255,21 +257,6 @@ const statusClassOf = (estado: ExportedIncident['estado']) => {
       position: relative;
       border-radius: 0.5rem;
       cursor: pointer;
-      transition: background-color 0.12s ease;
-    }
-
-    @media (hover: hover) {
-      .tl-item:hover {
-        background: var(--band);
-      }
-
-      .tl-item:hover .tl-level {
-        box-shadow: 0 0 0 3px var(--band);
-      }
-
-      .tl-item:hover .tl-entity {
-        text-decoration: underline;
-      }
     }
 
     .tl-with-logo {

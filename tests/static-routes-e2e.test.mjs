@@ -97,6 +97,8 @@ const SISTER_REGISTERS = [
   'https://datenlecks.ch/',
   'https://brechasuy.com/',
 ];
+/** The switch on screen: the panel has one at its foot, and the bar of a narrow window has another. */
+const themeSwitch = (page) => page.locator('[data-theme-toggle]').filter({ visible: true });
 const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/para-entidades/', '/mis-entidades/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
 const DATA_FILES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml', '/actualizaciones.xml'];
 const HOME_LATEST_LIMIT = 5;
@@ -686,9 +688,9 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.equal(response.status(), 200, path);
     };
     /** Contrast of a color of each match against the deep water of the header, the hero, and the footer. WCAG 1.4.11 asks for 3. */
-    const contrastsOnWater = (page, selector, property) =>
+    const contrastsOnWater = (page, selector, property, ground = '.site-footer') =>
       page.evaluate(
-        ([target, name]) => {
+        ([target, name, under]) => {
           const luminance = (color) => {
             const [r, g, b] = color
               .match(/[\d.]+/g)
@@ -696,13 +698,13 @@ test('the built site serves every static route without JavaScript, under a stric
               .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
-          const water = luminance(getComputedStyle(document.querySelector('.site-footer')).backgroundColor);
+          const water = luminance(getComputedStyle(document.querySelector(under)).backgroundColor);
           return [...document.querySelectorAll(target)].map((element) => {
             const ink = luminance(getComputedStyle(element)[name]);
             return (Math.max(ink, water) + 0.05) / (Math.min(ink, water) + 0.05);
           });
         },
-        [selector, property],
+        [selector, property, ground],
       );
     /** Addresses of the entries that a page lists, in order. */
     const listedIncidents = (page) => hrefsOf(page.locator('main article :is(h2, h3) a'));
@@ -1237,6 +1239,8 @@ test('the built site serves every static route without JavaScript, under a stric
       // previous names, empty state, keyboard shortcut, and safe rendering of literal script markup.
       await open(strict, '/');
       // Skip link must paint above the sticky header, and scroll-padding-top must clear the header height.
+      const wideViewport = strict.viewportSize();
+      await strict.setViewportSize({ width: 1000, height: 720 });
       const skipLink = strict.locator('.skip-link');
       await skipLink.focus();
       const skipCheck = await strict.evaluate(() => {
@@ -1255,6 +1259,7 @@ test('the built site serves every static route without JavaScript, under a stric
         skipCheck.scrollPaddingTop >= skipCheck.headerHeight,
         `Expected html scroll-padding-top (${skipCheck.scrollPaddingTop}px) >= sticky header (${skipCheck.headerHeight}px)`,
       );
+      await strict.setViewportSize(wideViewport);
 
       const searchForm = strict.locator('[data-search-form]');
       const searchInput = strict.locator('[data-search-input]');
@@ -1626,7 +1631,7 @@ test('the built site serves every static route without JavaScript, under a stric
 
       // Header theme toggle: follows system scheme by default, overrides on click, persists across navigation/reload, and keeps the brand marks visible.
       await open(strict, '/');
-      const lightToggle = strict.locator('[data-theme-toggle]');
+      const lightToggle = themeSwitch(strict);
       assert.equal(await lightToggle.isVisible(), true, 'Theme toggle must be visible with JavaScript');
       assert.equal(await lightToggle.getAttribute('aria-pressed'), 'false', 'Light OS default must report aria-pressed="false"');
       assert.equal(await strict.locator('html').getAttribute('data-theme'), null, 'System default must not set data-theme before user override');
@@ -1650,7 +1655,11 @@ test('the built site serves every static route without JavaScript, under a stric
           };
         });
       const assertMarksVisible = async (targetPage, state) => {
-        const ratios = await contrastsOnWater(targetPage, '.brand svg path, .hero-mark path', 'stroke');
+        // The mark of the opening is on the water, and the one of the panel is on the paper.
+        const ratios = [
+          ...(await contrastsOnWater(targetPage, '.hero-mark path', 'stroke')),
+          ...(await contrastsOnWater(targetPage, '.brand svg path', 'stroke', 'body')),
+        ];
         assert.equal(ratios.length, 8, `${state}: strokes of the header mark and the hero mark`);
         for (const ratio of ratios) assert.ok(ratio >= 3, `${state}: a brand stroke has a contrast of ${ratio.toFixed(2)}`);
       };
@@ -1676,16 +1685,16 @@ test('the built site serves every static route without JavaScript, under a stric
       // Persisted dark override survives cross-page navigation and reload.
       await open(strict, '/criterios/');
       assert.equal(await strict.locator('html').getAttribute('data-theme'), 'dark', '/criterios/: persisted dark override must apply on load');
-      assert.equal(await strict.locator('[data-theme-toggle]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await themeSwitch(strict).getAttribute('aria-pressed'), 'true');
       assert.equal(
         await strict.evaluate(() => getComputedStyle(document.body).backgroundColor),
         'rgb(11, 17, 32)',
       );
 
       // Clicking again switches back to light and persists.
-      await strict.locator('[data-theme-toggle]').click();
+      await themeSwitch(strict).click();
       assert.equal(await strict.locator('html').getAttribute('data-theme'), 'light', 'Second click must switch to data-theme="light"');
-      assert.equal(await strict.locator('[data-theme-toggle]').getAttribute('aria-pressed'), 'false');
+      assert.equal(await themeSwitch(strict).getAttribute('aria-pressed'), 'false');
       assert.equal(await strict.evaluate(() => localStorage.getItem('esclusas-theme')), 'light');
       await strict.evaluate(() => localStorage.removeItem('esclusas-theme'));
 
@@ -1693,7 +1702,7 @@ test('the built site serves every static route without JavaScript, under a stric
       const darkOverrideContext = await browser.newContext({ colorScheme: 'dark' });
       const darkOverridePage = await darkOverrideContext.newPage();
       await open(darkOverridePage, '/');
-      const darkToggle = darkOverridePage.locator('[data-theme-toggle]');
+      const darkToggle = themeSwitch(darkOverridePage);
       assert.equal(await darkToggle.getAttribute('aria-pressed'), 'true', 'Dark OS default must report aria-pressed="true"');
       assert.equal(
         await darkOverridePage.evaluate(() => getComputedStyle(document.body).backgroundColor),
@@ -1791,10 +1800,10 @@ test('the built site serves every static route without JavaScript, under a stric
     await t.test('the header stays on one row at every width, from a small phone to a desktop', async () => {
       const uiContext = await browser.newContext();
       const ui = await uiContext.newPage();
-      await open(ui, '/');
+      await open(ui, '/criterios/');
       const wrapped = [];
       const brokenNames = [];
-      for (let width = 320; width <= 1280; width += 20) {
+      for (let width = 320; width < 1280; width += 20) {
         await ui.setViewportSize({ width, height: 800 });
         const nameLines = await ui.locator('.site-header .brand').getByText('Esclusas', { exact: true }).evaluate((name) => {
           const text = document.createRange();
@@ -1802,7 +1811,7 @@ test('the built site serves every static route without JavaScript, under a stric
           return text.getClientRects().length;
         });
         if (nameLines !== 1) brokenNames.push(width);
-        const [brand, toggle] = await Promise.all(['.brand', '.theme-toggle'].map((selector) => ui.locator('.site-header').locator(selector).boundingBox()));
+        const [brand, toggle] = await Promise.all([ui.locator('.site-header .brand'), themeSwitch(ui)].map((control) => control.boundingBox()));
         if (toggle.y >= brand.y + brand.height || brand.y >= toggle.y + toggle.height) wrapped.push(width);
       }
       assert.deepEqual(wrapped, [], 'The brand and the last control of the header must share a row');
@@ -1810,14 +1819,26 @@ test('the built site serves every static route without JavaScript, under a stric
       await uiContext.close();
     });
 
-    await t.test('every page starts at the left edge of the header, and a long page has an index of its sections', async () => {
+    await t.test('a panel holds the menu on a wide window, and the content keeps its width in the center', async () => {
+      const PANEL = 240;
       const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const ui = await uiContext.newPage();
-      const leftOf = (selector) => ui.evaluate((target) => Math.round(document.querySelector(target).getBoundingClientRect().left), selector);
+      const edgesOf = (selector) =>
+        ui.evaluate((target) => {
+          // The body leaves out the space that the root reserves for the scrollbar.
+          const page = document.body.getBoundingClientRect();
+          const { left, right } = document.querySelector(target).getBoundingClientRect();
+          return { left: Math.round(left), right: Math.round(page.right - right), width: Math.round(right - left) };
+        }, selector);
+      const isRegister = (route) => route === '/' || /^\/(entidades|incidentes)\//.test(route);
       const index = ui.getByRole('navigation', { name: 'En esta página' });
+      const places = { register: new Set(), reading: new Set() };
       for (const route of oracle.routes) {
         await open(ui, route);
-        assert.equal(await leftOf('main'), await leftOf('.brand'), `${route}: the content must not jump sideways between pages`);
+        const { left, right } = await edgesOf('main');
+        const start = isRegister(route) ? left - PANEL : left;
+        assert.ok(Math.abs(start - right) <= 1, `${route}: the content must be centered, not ${start}px from one side and ${right}px from the other`);
+        places[isRegister(route) ? 'register' : 'reading'].add(left);
 
         // The index may leave out a section, but never point to nothing or call a section by another name.
         const entries = await index.locator('a').evaluateAll((links) =>
@@ -1832,21 +1853,256 @@ test('the built site serves every static route without JavaScript, under a stric
         assert.equal(entries.length > 0, isLong, `${route}: a page with ${sectionCount} sections`);
         if (isLong) assert.equal(await index.isVisible(), true, `${route}: the index must be visible on a wide screen`);
       }
+      for (const [kind, lefts] of Object.entries(places)) {
+        assert.equal(lefts.size, 1, `The content must not jump sideways between ${kind} pages: ${[...lefts]}`);
+      }
+
+      // The panel stays while the page scrolls. The content never grows with the window: a longer row is harder to follow.
+      await open(ui, '/incidentes/');
+      await ui.evaluate(() => scrollTo({ top: 400, behavior: 'instant' }));
+      const panel = await ui.locator('.site-header').boundingBox();
+      assert.deepEqual(panel, { x: 0, y: 0, width: PANEL, height: 800 });
+      for (const width of [1280, 1366, 1920]) {
+        await ui.setViewportSize({ width, height: 800 });
+        const register = await edgesOf('main');
+        assert.ok(register.left >= PANEL + 24, `${width}px: the panel must not cover the register`);
+        assert.ok(register.width <= 1088, `${width}px: ${register.width}px is too wide for a row`);
+        assert.deepEqual(await edgesOf('.site-footer-inner'), register, `${width}px: the footer must keep the width of the content`);
+      }
+
+      // The index takes the space beside the text, and never moves or covers it.
+      await open(ui, '/criterios/');
+      for (const width of [900, 1151, 1152, 1279, 1280, 1920]) {
+        await ui.setViewportSize({ width, height: 800 });
+        const text = await edgesOf('main');
+        assert.ok(Math.abs(text.left - text.right) <= 1, `${width}px: the text must stay in the center of the window`);
+        assert.equal(await index.isVisible(), width >= 1152, `${width}px: index`);
+        if (width < 1152) continue;
+        const beside = await edgesOf('.page-index');
+        assert.ok(beside.left >= text.left + text.width + 24, `${width}px: the index must leave a gap after the text`);
+        assert.equal(beside.right, 32, `${width}px: the index must reach the edge of the window`);
+      }
+      await uiContext.close();
+    });
+
+    await t.test('without JavaScript, every page has the same menu: a panel on a wide window, and a drawer on the others', async () => {
+      const uiContext = await browser.newContext({ viewport: { width: 1356, height: 690 }, javaScriptEnabled: false });
+      const ui = await uiContext.newPage();
+      const menu = ui.getByRole('navigation', { name: 'Principal', exact: true });
+      const pages = ['/incidentes/', '/entidades/', '/sectores/', '/datos/', '/que-hacer/', '/mis-entidades/', '/declaracion/', '/criterios/', '/para-entidades/'];
+      const places = new Set();
+      for (const route of oracle.routes) {
+        await open(ui, route);
+        assert.deepEqual(await hrefsOf(menu.locator('a').filter({ visible: true })), pages, `${route}: pages of the menu`);
+        const section = route
+          .replace(/^\/incidentes?\/.*/, '/incidentes/')
+          .replace(/^\/entidad(es)?\/.*/, '/entidades/')
+          .replace(/^\/sectores\/.*/, '/sectores/');
+        const marked = await menu.locator('a[aria-current]').evaluateAll((links) =>
+          links.map((link) => [link.getAttribute('href'), link.getAttribute('aria-current')]),
+        );
+        assert.deepEqual(marked, route === '/' ? [] : [[section, section === route ? 'page' : 'true']], `${route}: section on screen`);
+        const { x, y } = await menu.boundingBox();
+        if (route !== '/') places.add(`${x} ${y}`);
+      }
+      assert.equal(places.size, 1, 'The menu must stay in place from one page to the next');
+
+      // The code of the site lives elsewhere: its link says so, to the eye and to a screen reader, and keeps this page open.
+      await uiContext.route(`${REPO_URL}**`, (request) => request.fulfill({ body: '' }));
+      const opensCode = async (place) => {
+        const code = ui.locator('header').getByRole('link', { name: 'Código en GitHub (se abre en otra pestaña)', exact: true });
+        assert.equal(await code.count(), 1, `${place}: one link to the code`);
+        assert.equal(await code.locator('[data-new-tab]').isVisible(), true, `${place}: the arrow`);
+        const before = ui.url();
+        const [tab] = await Promise.all([uiContext.waitForEvent('page', { timeout: 5000 }), code.click()]);
+        await tab.waitForURL(REPO_URL);
+        assert.equal(ui.url(), before, `${place}: this page stays open`);
+        await tab.close();
+      };
+      await opensCode('panel');
+
+      // The drawer enters from the edge, holds the page still, and leaves with its button.
+      for (const width of [1279, 375]) {
+        await ui.setViewportSize({ width, height: 690 });
+        await open(ui, '/criterios/');
+        const drawer = ui.locator('#site-menu');
+        assert.equal(await drawer.isVisible(), false, `${width}px: the drawer starts closed`);
+        await ui.getByRole('button', { name: 'Menú', exact: true }).click();
+        await drawer.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+        const box = await drawer.boundingBox();
+        assert.ok(box.x > 40 && box.x + box.width <= width && box.height === 690, `${width}px: ${JSON.stringify(box)}`);
+        assert.deepEqual(await hrefsOf(drawer.locator('a').filter({ visible: true })), [...pages, REPO_URL], `${width}px: pages of the drawer`);
+        await opensCode(`drawer at ${width}px`);
+        await ui.mouse.move(20, 400);
+        await ui.mouse.wheel(0, 600);
+        assert.equal(await ui.locator('h1').evaluate((title) => title.getBoundingClientRect().top > 0), true, `${width}px: the page behind must not move`);
+        await drawer.getByRole('button', { name: 'Cerrar el menú' }).click();
+        await drawer.waitFor({ state: 'hidden' });
+      }
+      await uiContext.close();
+    });
+
+    await t.test('the menu leaves out the name of the site while the opening of the home page shows it, without a hole in its place', async () => {
+      const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const ui = await uiContext.newPage();
+      const name = ui.locator('header .brand');
+      const topOfMenu = async () => (await ui.locator('.main-menu').boundingBox()).y;
+      for (const width of [1280, 375]) {
+        await ui.setViewportSize({ width, height: 800 });
+        await open(ui, '/criterios/');
+        assert.equal(await name.isVisible(), true, `${width}px: every other page shows the name`);
+        const underTheName = width === 1280 ? await topOfMenu() : null;
+        await open(ui, '/');
+        assert.equal(await name.isVisible(), false, `${width}px: the name would show twice`);
+        if (width === 1280) assert.ok((await topOfMenu()) <= 24, `The menu starts at the top of the panel, not at ${await topOfMenu()}px`);
+        // One turn of the wheel passes the opening at once: the menu still slides to its place, and back.
+        const slide = (position) =>
+          ui.evaluate(async (top) => {
+            scrollTo({ top: top === 'end' ? document.querySelector('.search-hero').getBoundingClientRect().bottom : 0, behavior: 'instant' });
+            const places = [];
+            const start = performance.now();
+            while (performance.now() - start < 800) {
+              await new Promise(requestAnimationFrame);
+              places.push(document.querySelector('.main-menu').getBoundingClientRect().top);
+            }
+            return places;
+          }, position);
+        const there = await slide('end');
+        assert.equal(await name.isVisible(), true, `${width}px: the name comes when the opening is gone`);
+        const back = await slide('start');
+        assert.equal(await name.isVisible(), false, `${width}px: the name leaves when the opening is back`);
+        if (width === 1280) {
+          assert.equal(there.at(-1), underTheName, 'Once the name is back, the menu is where the other pages have it');
+          for (const places of [there, back]) {
+            const between = new Set(places.filter((place) => place !== places[0] && place !== places.at(-1)));
+            assert.ok(between.size >= 5, `The menu jumps: it shows ${between.size} places on its way`);
+          }
+        }
+      }
+      await uiContext.close();
+    });
+
+    await t.test('the page answers the first scroll after opening it from the menu, with the pointer still on the panel', async () => {
+      // The browser gives a whole gesture to the first element that can move: a menu that needs a scroll of its own takes it.
+      for (const height of [900, 690, 600]) {
+        const uiContext = await browser.newContext({ viewport: { width: 1280, height } });
+        const ui = await uiContext.newPage();
+        await open(ui, '/');
+        const link = ui.locator('header a[href="/criterios/"]');
+        const { x, y } = await link.boundingBox();
+        await Promise.all([ui.waitForURL('**/criterios/'), link.click()]);
+        await ui.evaluate(() => document.getAnimations().length && Promise.allSettled(document.getAnimations().map(({ finished }) => finished)));
+        const devtools = await uiContext.newCDPSession(ui);
+        await devtools.send('Input.synthesizeScrollGesture', { x, y, yDistance: -300, speed: 1600, gestureSourceType: 'mouse' });
+        assert.ok((await ui.evaluate(() => scrollY)) >= 250, `${height}px: the page moved ${await ui.evaluate(() => scrollY)}px of 300`);
+        await uiContext.close();
+      }
+    });
+
+    await t.test('the switch of the theme stands at the foot of the panel, at hand even in a low window', async () => {
+      const uiContext = await browser.newContext();
+      const ui = await uiContext.newPage();
+      for (const height of [1000, 690, 420]) {
+        await ui.setViewportSize({ width: 1280, height });
+        for (const route of ['/', '/criterios/']) {
+          await open(ui, route);
+          const box = await themeSwitch(ui).boundingBox();
+          assert.ok(box.y + box.height <= height && box.y + box.height > height - 40, `${route} at ${height}px: ${JSON.stringify(box)}`);
+          // The last page of the menu can be reached above it. The keyboard follows: the menu, the code of the site, the switch.
+          const last = ui.locator('.main-menu a').filter({ visible: true }).last();
+          await last.focus();
+          const link = await last.boundingBox();
+          assert.ok(link.y >= 0 && link.y + link.height <= box.y, `${route} at ${height}px: the switch covers the menu`);
+          await ui.keyboard.press('Tab');
+          assert.equal(await ui.evaluate(() => document.activeElement.getAttribute('href')), REPO_URL, `${route}: order of the keyboard`);
+          await ui.keyboard.press('Tab');
+          assert.equal(await themeSwitch(ui).evaluate((element) => element === document.activeElement), true, `${route}: order of the keyboard`);
+        }
+      }
+      await uiContext.close();
+    });
+
+    await t.test('the logo of an entity travels from a list to its page and back, unless the visitor asks for less motion', async () => {
+      const incidente = oracle.incidentes[0];
+      for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]]) {
+        const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion });
+        const ui = await uiContext.newPage();
+        await ui.addInitScript(() => {
+          globalThis.transitionGroups = new Promise((resolve) => {
+            addEventListener('pagereveal', async ({ viewTransition }) => {
+              await viewTransition?.ready.catch(() => {});
+              resolve(document.getAnimations().map(({ effect }) => effect.pseudoElement).filter((name) => name?.startsWith('::view-transition')));
+            });
+          });
+        });
+        const groupsAfter = async (action, route) => {
+          await Promise.all([ui.waitForURL(`**${route}`), action()]);
+          return ui.evaluate(() => globalThis.transitionGroups);
+        };
+        const travels = (groups) => groups.includes('::view-transition-group(entity-logo)');
+        for (const [list, target] of [['/incidentes/', incidentPath(incidente)], ['/entidades/', entityPath(oracle.entidadOf(incidente))]]) {
+          await open(ui, list);
+          const there = await groupsAfter(() => ui.locator(`main :is(article, tr) a[href="${target}"]`).first().click(), target);
+          assert.equal(travels(there), moves, `${reducedMotion}, ${list} to ${target}: ${there}`);
+          const back = await groupsAfter(() => ui.locator(`header a[href="${list}"]`).click(), list);
+          assert.equal(travels(back), moves, `${reducedMotion}, ${target} to ${list}: ${back}`);
+          if (!moves) assert.deepEqual([...there, ...back], [], 'No transition at all');
+          assert.equal(await ui.evaluate(() => sessionStorage.length), 0, 'The path of the last page must not stay in the browser');
+        }
+        // The mark of the site goes from the opening of the home page to the menu, and back.
+        await open(ui, '/');
+        for (const [link, route] of [['header a[href="/criterios/"]', '/criterios/'], ['header .brand', '/']]) {
+          const groups = await groupsAfter(() => ui.locator(link).click(), route);
+          assert.equal(groups.includes('::view-transition-group(brand-mark)'), moves, `${reducedMotion}, to ${route}: ${groups}`);
+        }
+        await uiContext.close();
+      }
+    });
+
+    await t.test('the mark of the site stays in view until the end of its way from the home page to the panel', async () => {
+      const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const ui = await uiContext.newPage();
+      // Holds the change of page a moment before it ends, when the mark is in its place.
+      await ui.addInitScript(() => {
+        addEventListener('pagereveal', async ({ viewTransition }) => {
+          if (!viewTransition) return;
+          await viewTransition.ready;
+          globalThis.held = document.getAnimations().filter(({ effect }) => effect.pseudoElement?.startsWith('::view-transition'));
+          for (const animation of globalThis.held) {
+            animation.pause();
+            animation.currentTime = 300;
+          }
+        });
+      });
+      await open(ui, '/');
+      await Promise.all([ui.waitForURL('**/criterios/'), ui.locator('header a[href="/criterios/"]').click()]);
+      await ui.waitForFunction(() => globalThis.held?.length > 0);
+      const picture = await ui.screenshot({ clip: { x: 20, y: 18, width: 38, height: 40 } });
+      const drawn = await ui.evaluate(async (base64) => {
+        const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))]));
+        const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d');
+        canvas.drawImage(image, 0, 0);
+        const { data } = canvas.getImageData(0, 0, image.width, image.height);
+        // What the eye tells from the paper: the first pixel is a corner without ink.
+        const isInk = (_, index) => index % 4 === 0 && [0, 1, 2].some((channel) => Math.abs(data[index + channel] - data[channel]) > 64);
+        return (data.filter(isInk).length * 4) / data.length;
+      }, picture.toString('base64'));
+      assert.ok(drawn > 0.2, `The place of the mark is empty: ${(drawn * 100).toFixed(1)} % of it has ink`);
       await uiContext.close();
     });
 
     await t.test('on the home page the header joins the hero, and turns solid before the content passes under it', async () => {
-      const uiContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const uiContext = await browser.newContext({ viewport: { width: 1000, height: 800 } });
       const ui = await uiContext.newPage();
       const headerFill = () =>
         ui.evaluate(() => {
-          const [, , , alpha = 1] = getComputedStyle(document.querySelector('.site-header')).backgroundColor.match(/[\d.]+/g).map(Number);
+          const [, , , alpha = 1] = getComputedStyle(document.querySelector('.site-bar')).backgroundColor.match(/[\d.]+/g).map(Number);
           return alpha;
         });
       await open(ui, '/');
       assert.equal(await headerFill(), 0, 'At the top, the drawing of the hero continues behind the header');
       const gap = await ui.evaluate(() => {
-        const { bottom } = document.querySelector('.site-header').getBoundingClientRect();
+        const { bottom } = document.querySelector('.site-bar').getBoundingClientRect();
         return Math.floor(document.querySelector('.hero-mark').getBoundingClientRect().top - bottom);
       });
       await ui.evaluate((distance) => scrollTo({ top: distance, behavior: 'instant' }), gap);
@@ -2573,9 +2829,10 @@ test('the built site serves every static route without JavaScript, under a stric
       }
       assert.equal(await mobileNoJs.locator('#site-menu a').first().isVisible(), true, 'Mobile menu links should become visible');
       await mobileNoJs.keyboard.press('Escape');
-      assert.equal(await mobileNoJs.locator('#site-menu').isVisible(), false, 'Mobile popover menu must dismiss on Escape without JavaScript');
+      // Mobile popover menu must dismiss on Escape without JavaScript.
+      await mobileNoJs.locator('#site-menu').waitFor({ state: 'hidden' });
       // Zero-JS hides the progressive citation copy button on /datos/ and the header theme toggle.
-      assert.equal(await mobileNoJs.locator('[data-theme-toggle]').isVisible(), false, 'Header theme toggle stays hidden without JavaScript');
+      assert.equal(await themeSwitch(mobileNoJs).count(), 0, 'Header theme toggle stays hidden without JavaScript');
       await open(mobileNoJs, '/datos/');
       assert.equal(await mobileNoJs.locator('[data-copy-wrap]').isVisible(), false, '/datos/: copy button stays hidden without JavaScript');
       // Mobile entity directory hides thead completely (display: none) to avoid shifted column headers.
@@ -2588,7 +2845,7 @@ test('the built site serves every static route without JavaScript, under a stric
 
       await axePage.setViewportSize({ width: 375, height: 812 });
       await open(axePage, '/incidentes/');
-      const mobileToggleBox = await axePage.locator('[data-theme-toggle]').boundingBox();
+      const mobileToggleBox = await themeSwitch(axePage).boundingBox();
       const mobileMenuBox = await axePage.locator('.mobile-menu-trigger').boundingBox();
       assert.ok(mobileToggleBox && mobileMenuBox, 'Mobile header must display both theme toggle and menu trigger');
       assert.ok(

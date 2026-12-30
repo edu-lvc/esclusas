@@ -1,0 +1,132 @@
+---
+/** The switch between the light and the dark theme. `scripts/theme.ts` moves every one on the page. */
+---
+
+<button
+  type="button"
+  class="theme-toggle"
+  data-theme-toggle
+  aria-label="Modo oscuro"
+  aria-pressed="false"
+  title="Cambiar tema"
+>
+  <svg class="icon-sun" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+    <circle cx="10" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="1.75" />
+    <path
+      d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+    />
+  </svg>
+  <svg class="icon-moon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+    <path
+      d="M15.8 12.6A6.5 6.5 0 0 1 7.4 4.2a6.5 6.5 0 1 0 8.4 8.4Z"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+</button>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    /* A switch: the knob slides under the sun or the moon. */
+    .theme-toggle {
+      position: relative;
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      inline-size: 3.75rem;
+      block-size: 2rem;
+      padding: 0 0.5rem;
+      border: 0;
+      border-radius: 99px;
+      background: var(--track);
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+
+    .theme-toggle::before {
+      content: '';
+      position: absolute;
+      inset: 0.1875rem auto auto 0.1875rem;
+      inline-size: 1.625rem;
+      block-size: 1.625rem;
+      border-radius: 99px;
+      background: var(--knob);
+      box-shadow: 0 1px 3px rgba(2, 8, 23, 0.25);
+      transition:
+        translate 0.28s var(--ease-out),
+        inline-size 0.2s var(--ease-out);
+    }
+
+    /* The finger gets more room than the drawing. */
+    .theme-toggle::after {
+      content: '';
+      position: absolute;
+      inset: -0.375rem;
+    }
+
+    .theme-toggle svg {
+      position: relative;
+    }
+
+    .theme-toggle .icon-sun,
+    :root[data-theme='dark'] .theme-toggle .icon-moon {
+      color: var(--navy);
+    }
+
+    :root[data-theme='dark'] .theme-toggle .icon-sun {
+      color: inherit;
+    }
+
+    :root[data-theme='dark'] .theme-toggle::before {
+      translate: 1.75rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme='light']) .theme-toggle .icon-moon {
+        color: var(--navy);
+      }
+
+      :root:not([data-theme='light']) .theme-toggle .icon-sun {
+        color: inherit;
+      }
+
+      :root:not([data-theme='light']) .theme-toggle::before {
+        translate: 1.75rem;
+      }
+    }
+
+    /* The panel has its own at the foot. */
+    @media (width >= 80rem) {
+      :global(.site-bar) .theme-toggle {
+        display: none;
+      }
+    }
+
+    @media (hover: hover) {
+      /* The knob leans towards the side where it would go. */
+      .theme-toggle:hover::before {
+        inline-size: 2rem;
+      }
+
+      :root[data-theme='dark'] .theme-toggle:hover::before {
+        translate: 1.375rem;
+      }
+    }
+
+    @media (hover: hover) and (prefers-color-scheme: dark) {
+      :root:not([data-theme='light']) .theme-toggle:hover::before {
+        translate: 1.375rem;
+      }
+    }
+  }
+</style>

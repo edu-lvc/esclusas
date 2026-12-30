@@ -47,24 +47,6 @@ const { target, text, label } = Astro.props;
       font-weight: 600;
       line-height: 1;
       cursor: pointer;
-      transition: background-color 0.12s ease, border-color 0.12s ease;
-    }
-
-    @media (hover: hover) {
-      .copy-button:hover {
-        border-color: var(--navy);
-        background: var(--tint-strong);
-      }
-    }
-
-    .copy-button:active {
-      border-color: var(--navy);
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .copy-button:active {
-        scale: 0.98;
-      }
     }
 
     .copy-tip {

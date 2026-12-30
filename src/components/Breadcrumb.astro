@@ -20,7 +20,9 @@ const { items } = Astro.props;
             {isCurrent ? (
               <span aria-current="page">{item.label}</span>
             ) : (
-              <a href={item.href}>{item.label}</a>
+              <a href={item.href}>
+                <span class="runs">{item.label}</span>
+              </a>
             )}
           </li>
         );
@@ -69,14 +71,6 @@ const { items } = Astro.props;
       padding-block: 0.125rem;
       color: var(--ink-soft);
       text-decoration: none;
-    }
-
-    @media (hover: hover) {
-      .breadcrumb a:hover {
-        color: var(--navy);
-        text-decoration: underline;
-        text-underline-offset: 0.18em;
-      }
     }
 
     .breadcrumb a:focus-visible {

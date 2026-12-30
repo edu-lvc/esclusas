@@ -42,8 +42,47 @@
   line-gap-override: 0%;
 }
 
+/* Between pages, the menu stays still and the new page rises over the old one. `page-transitions.js` moves the logos. */
 @view-transition {
   navigation: auto;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease-out);
+}
+
+/* The old page stays whole underneath: fading both would let the background flash. */
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: page-in 0.28s var(--ease-out);
+  mix-blend-mode: normal;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+.entity-head .entity-logo,
+.incident-entity-link .entity-logo {
+  view-transition-name: entity-logo;
+}
+
+/* The mark of the site goes from the opening of the home page to the menu, and back. */
+.site-header:not(.joins-hero) .brand-mark {
+  view-transition-name: brand-mark;
+}
+
+/* On its way, the mark passes over the panel. Below it, it would vanish just before its place. */
+::view-transition-group(brand-mark) {
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -119,9 +158,24 @@
   --text-lg: 1.125rem;
   --text-xl: 1.25rem;
 
+  /* The index of a page may reach the edge of the window. The content does not grow: long rows are hard to follow. */
+  --shell: 120rem;
   --frame: 68rem;
   --read: 43rem;
+  /* The menu: a bar on top, or a panel on the side of a wide window. */
+  --panel: 15rem;
+  --bar: 3.5rem;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The switch of the theme. */
+  --knob: light-dark(#ffffff, #40557c);
+  --track: light-dark(#dce3ec, #1f2c46);
   --gap: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+}
+
+@media (width >= 80rem) {
+  :root {
+    --bar: 0rem;
+  }
 }
 
 :root[data-theme='light'] {
@@ -155,13 +209,13 @@
   html {
     scrollbar-gutter: stable;
     scrollbar-color: var(--border-control) transparent;
-    scroll-padding-top: 4.5rem;
+    scroll-padding-top: calc(var(--bar) + 1rem);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
 
   :target {
-    scroll-margin-top: 4.5rem;
+    scroll-margin-top: calc(var(--bar) + 1rem);
   }
 
   main#contenido:focus:not(:focus-visible) {
@@ -225,13 +279,19 @@
 
   a {
     color: var(--blue);
+    text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
+    transition:
+      color 0.18s,
+      text-decoration-color 0.18s,
+      text-underline-offset 0.18s var(--ease-out);
   }
 
   @media (hover: hover) {
     a:hover {
-      text-decoration-thickness: 2px;
+      text-decoration-color: currentColor;
+      text-underline-offset: 0.32em;
     }
   }
 
@@ -312,9 +372,30 @@
     --border-control: #8ea6cb;
     --wash: rgba(255, 255, 255, 0.1);
     --tint-strong: #2c5296;
+    --knob: #2c5296;
+    --track: rgba(255, 255, 255, 0.14);
 
     background: var(--canal);
     color: var(--ink);
+  }
+
+  /* On a wide window the header is a panel of paper: the water is for the opening of the home page and the footer. */
+  @media (width >= 80rem) {
+    .site-bar {
+      --ink: inherit;
+      --ink-soft: inherit;
+      --navy: inherit;
+      --blue: inherit;
+      --crimson: inherit;
+      --rule: inherit;
+      --border-control: inherit;
+      --wash: inherit;
+      --tint-strong: inherit;
+      --knob: inherit;
+      --track: inherit;
+
+      background: none;
+    }
   }
 
   /* Shared editorial and reading-column primitives */
@@ -650,6 +731,7 @@
   }
 
   body {
+    padding: 0;
     font-size: 10.5pt;
   }
 

@@ -1,5 +1,5 @@
 /**
- * Progressive header toggle between light and dark color schemes.
+ * Progressive toggles between light and dark color schemes.
  *
  * By default the document has no `data-theme` attribute and follows the OS
  * `prefers-color-scheme` via CSS `color-scheme: light dark` and `light-dark()`.
@@ -47,29 +47,31 @@ function syncButton(button: HTMLButtonElement, effectiveTheme: Theme): void {
 }
 
 function initThemeToggle(): void {
-  const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-  if (!button) return;
+  // One at the foot of the panel, and one in the bar of a narrow window.
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
 
   const root = document.documentElement;
   const mediaQuery = window.matchMedia(DARK_MEDIA_QUERY);
+  const sync = (): void => {
+    for (const button of buttons) syncButton(button, getEffectiveTheme(root, mediaQuery));
+  };
 
   const stored = readStoredTheme();
   if (stored) {
     root.dataset.theme = stored;
   }
-  syncButton(button, getEffectiveTheme(root, mediaQuery));
+  sync();
 
-  button.addEventListener('click', () => {
+  const toggle = (): void => {
     const next: Theme = getEffectiveTheme(root, mediaQuery) === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
     writeStoredTheme(next);
-    syncButton(button, next);
-  });
+    sync();
+  };
+  for (const button of buttons) button.addEventListener('click', toggle);
 
   mediaQuery.addEventListener('change', () => {
-    if (!isTheme(root.dataset.theme)) {
-      syncButton(button, getEffectiveTheme(root, mediaQuery));
-    }
+    if (!isTheme(root.dataset.theme)) sync();
   });
 
   window.addEventListener('storage', (event) => {
@@ -80,7 +82,7 @@ function initThemeToggle(): void {
     } else {
       delete root.dataset.theme;
     }
-    syncButton(button, getEffectiveTheme(root, mediaQuery));
+    sync();
   });
 }
 

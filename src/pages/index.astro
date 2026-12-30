@@ -158,7 +158,7 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
       {
         catalog.total > 0 && (
           <a class="section-link" href={ROUTES.incidents}>
-            Ver todos<span class="visually-hidden"> los incidentes</span>
+            <span class="runs">Ver todos</span><span class="visually-hidden"> los incidentes</span>
             <span class="section-link-total">({formatNumber(catalog.total)})</span>
           </a>
         )
@@ -185,7 +185,7 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
       {
         entidades.length > 0 && (
           <a class="section-link" href={ROUTES.entities}>
-            Ver todas<span class="visually-hidden"> las entidades</span>
+            <span class="runs">Ver todas</span><span class="visually-hidden"> las entidades</span>
             <span class="section-link-total">({formatNumber(entidades.length)})</span>
           </a>
         )
@@ -226,7 +226,7 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
      */
     .hero-water {
       position: absolute;
-      inset: -3.5rem 0 0;
+      inset: calc(-1 * var(--bar)) 0 0;
       /* One pixel short: two paints on the same fractional edge would leave a seam. */
       padding-block-end: 1px;
       background: var(--canal) content-box;
@@ -603,12 +603,6 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
     @container main (inline-size < 26rem) {
       .section-link-total {
         display: none;
-      }
-    }
-
-    @media (hover: hover) {
-      .section-link:hover {
-        text-decoration: underline;
       }
     }
 

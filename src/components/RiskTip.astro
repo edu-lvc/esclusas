@@ -1,0 +1,25 @@
+---
+/** What the pointer or the keyboard reads on a mark: its name and its incidents by risk level. */
+import type { RiskGroup } from '../lib/charts';
+import { capitalize, formatNumber, RIESGO_LABELS } from '../lib/labels';
+
+interface Props {
+  title: string;
+  risks: RiskGroup['risks'];
+}
+
+const { title, risks } = Astro.props;
+---
+
+<span class="tip" aria-hidden="true" data-chart-tip>
+  <span class="tip-title">{title}</span>
+  {
+    risks.map(({ value, count }) => (
+      <span class="tip-row">
+        <span class={`swatch level-${value}`} />
+        <span class="figure">{formatNumber(count)}</span>{' '}
+        <span>{capitalize(RIESGO_LABELS[value])}</span>
+      </span>
+    ))
+  }
+</span>

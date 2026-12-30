@@ -116,7 +116,9 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
                 <EntityLogo entidad={entidad} size={36} loading={index >= eagerCount ? 'lazy' : 'eager'} />
                 <div class="dir-entity-text">
                   <Heading class="dir-name">
-                    <a href={entityUrl(entidad.id)}>{entidad.nombre}</a>
+                    <a href={entityUrl(entidad.id)}>
+                      <span class="runs">{entidad.nombre}</span>
+                    </a>
                   </Heading>
                   <span class="ent-type">
                     <span>
@@ -276,11 +278,6 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
     @media (hover: hover) {
       .directory tbody tr:hover > * {
         background: var(--band-hover);
-      }
-
-      .directory tbody tr:hover .dir-entity a {
-        color: var(--navy);
-        text-decoration: underline;
       }
     }
 

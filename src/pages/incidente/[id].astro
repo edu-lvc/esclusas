@@ -106,7 +106,7 @@ const sections = [
   <Breadcrumb items={breadcrumbs} />
   <a class="incident-entity-link" href={entityUrl(entidad.id)}>
     <EntityLogo entidad={entidad} size={24} />
-    <span>{entidad.nombre}{entidad.siglas && <>{' '}({entidad.siglas})</>}</span>
+    <span class="runs">{entidad.nombre}{entidad.siglas && <>{' '}({entidad.siglas})</>}</span>
   </a>
   <h1>{incidente.titulo}</h1>
   <p class="lead">{incidente.resumen}</p>
@@ -327,13 +327,6 @@ const sections = [
       text-decoration: none;
     }
 
-    @media (hover: hover) {
-      .incident-entity-link:hover span:last-child {
-        text-decoration: underline;
-        text-underline-offset: 0.18em;
-      }
-    }
-
     /* What an affected person can do: the one block of a record that is set apart. */
     :global(.frame-read) > .callout {
       padding: 1.5rem;
@@ -469,13 +462,6 @@ const sections = [
       text-box: trim-both cap alphabetic;
       text-decoration: none;
       white-space: nowrap;
-    }
-
-    @media (hover: hover) {
-      .archive-link:hover {
-        background: var(--blue);
-        color: var(--on-accent);
-      }
     }
 
     @media (pointer: coarse) {
