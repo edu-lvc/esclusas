@@ -969,3 +969,52 @@ test('ECONNREFUSED on archive hosts is classified as blocked, while regular host
     await openServer.close();
   }
 });
+
+test('a timeout on an archive host is blocked and vouches for no source, while other timeouts and archive 404s stay broken', async () => {
+  const server = await startServer((req, res) => {
+    // Paths under /hang never get an answer: only the timeout of the checker ends them.
+    if (req.url.includes('/hang')) return;
+    if (req.url === '/moved') return res.writeHead(302, { location: `http://diario.example.org:${port}/hang/moved` }).end();
+    res.writeHead(404).end();
+  });
+  const port = new URL(server.origin).port;
+  const lookup = (_host, opts, cb) => {
+    if (opts && typeof opts === 'object' && opts.all) cb(null, [{ address: '127.0.0.1', family: 4 }]);
+    else cb(null, '127.0.0.1', 4);
+  };
+
+  const slowArchive = `http://web.archive.org:${port}/web/20260101000000/hang`;
+  const missingArchive = `http://web.archive.org:${port}/web/20260101000000/missing`;
+  const movedToSlowSite = `http://archive.ph:${port}/moved`;
+  const slowSource = `http://prensa.example.org:${port}/hang/nota`;
+  const missingSource = `http://revista.example.org:${port}/missing`;
+  const missingSourceTarget = target(missingSource);
+  missingSourceTarget.references[0].archiveUrl = slowArchive;
+
+  try {
+    const results = await checkLinks(
+      [...[slowArchive, missingArchive, movedToSlowSite, slowSource].map(target), missingSourceTarget],
+      { hostDelayMs: 0, archiveHostDelayMs: 0, timeoutMs: 300, allowPrivateTargets: true, lookup },
+    );
+    const report = buildReport(results, []);
+    const outcomes = Object.fromEntries(
+      report.results.map(({ url, status, httpStatus, reason }) => [url, { status, httpStatus, reason }]),
+    );
+
+    assert.deepEqual(outcomes, {
+      [slowArchive]: { status: 'blocked', httpStatus: null, reason: 'timeout after 300 ms' },
+      [missingArchive]: { status: 'broken', httpStatus: 404, reason: 'HTTP 404' },
+      [movedToSlowSite]: { status: 'broken', httpStatus: 302, reason: 'timeout after 300 ms' },
+      [slowSource]: { status: 'broken', httpStatus: null, reason: 'timeout after 300 ms' },
+      [missingSource]: { status: 'broken', httpStatus: 404, reason: 'HTTP 404' },
+    });
+    assert.deepEqual(methodsFor(server, new URL(slowArchive).pathname), ['HEAD'], 'Expected no second attempt after a timeout');
+
+    // The workflow opens or closes the tracking issue on summary.broken alone.
+    assert.equal(report.summary.broken, 4);
+    assert.equal(report.summary.blocked, 1);
+    assert.ok(!formatMarkdown(report).includes(`<${slowArchive}>`), 'Expected the slow archive link out of the broken table');
+  } finally {
+    await server.close();
+  }
+});

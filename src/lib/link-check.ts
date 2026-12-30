@@ -9,8 +9,10 @@
  *   body is dropped as soon as the headers arrive.
  * - At most three requests run at once and at most one per host, and a host
  *   waits a short delay between two requests.
- * - 403, 429, and TCP ECONNREFUSED on archive hosts are "blocked": reported for
- *   information, never counted as broken, never retried, and never worked around.
+ * - 403, 429, and, on archive hosts only, TCP ECONNREFUSED and timeouts are
+ *   "blocked": reported for information, never counted as broken, never retried,
+ *   and never worked around. Archive hosts slow down automated visits, so a
+ *   timeout there does not mean that the snapshot is gone.
  * - An unavailable source URL whose citing records all have an active ("ok")
  *   url_archivo snapshot is classified as "archived": reported for information,
  *   never counted as broken. Broken archive links always stay broken.
@@ -370,13 +372,15 @@ function errorCodeOf(error: unknown): string | undefined {
   return undefined;
 }
 
-function failureReason(error: unknown, timeoutMs: number): string {
-  if (
+function isTimeout(error: unknown): boolean {
+  return (
     error instanceof Error &&
     (error.name === 'TimeoutError' || (error.cause instanceof Error && error.cause.name === 'TimeoutError'))
-  ) {
-    return `timeout after ${timeoutMs} ms`;
-  }
+  );
+}
+
+function failureReason(error: unknown, timeoutMs: number): string {
+  if (isTimeout(error)) return `timeout after ${timeoutMs} ms`;
   const code = errorCodeOf(error);
   if (code === NON_PUBLIC_IP_CODE) return 'non-public resolved address';
   const cause = error instanceof Error ? error.cause : undefined;
@@ -415,9 +419,8 @@ async function checkLink(
       response = await onHost(target.host, delayMs, () => request(target, method, timeoutMs, options));
     } catch (error) {
       const reason = failureReason(error, timeoutMs);
-      if (ARCHIVE_HOST_SET.has(target.hostname.toLowerCase()) && errorCodeOf(error) === 'ECONNREFUSED') {
-        return outcome('blocked', reason);
-      }
+      const refused = isTimeout(error) || errorCodeOf(error) === 'ECONNREFUSED';
+      if (refused && ARCHIVE_HOST_SET.has(target.hostname.toLowerCase())) return outcome('blocked', reason);
       return outcome('broken', reason);
     }
     httpStatus = response.status;
@@ -520,7 +523,7 @@ export function formatText(report: LinkReport): string {
   const sections = [
     ['broken', 'Broken:'],
     ['archived', 'Archived (source unavailable, active url_archivo; informational only):'],
-    ['blocked', 'Blocked (403, 429, or archive host ECONNREFUSED; informational only):'],
+    ['blocked', 'Blocked (403, 429, or archive host ECONNREFUSED or timeout; informational only):'],
   ] as const;
   for (const [status, heading] of sections) {
     const listed = report.results.filter((result) => result.status === status);
@@ -573,7 +576,7 @@ export function formatMarkdown(report: LinkReport): string {
     '',
     '### Blocked links',
     '',
-    `${counted(summary.blocked, 'link answered', 'links answered')} 403 or 429 (or refused connections on an archive host). Blocked links are informational and do not count as broken: the checker does not retry them or work around access controls.`,
+    `${counted(summary.blocked, 'link answered', 'links answered')} 403 or 429 (or refused connections or timed out on an archive host). Blocked links are informational and do not count as broken: the checker does not retry them or work around access controls.`,
     '',
     '### Sources without an archive',
     '',
