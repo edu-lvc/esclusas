@@ -5,6 +5,7 @@ import EntityFilterBar from '../../components/EntityFilterBar.astro';
 import { loadValidatedCatalog } from '../../lib/catalog';
 import { buildJsonExport, plainRecords } from '../../lib/export';
 import { formatNumber } from '../../lib/labels';
+import { ROUTES } from '../../lib/routes';
 
 const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
 const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
@@ -29,5 +30,8 @@ const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
       labelledBy="titulo-entidades"
     />
     <p class="empty" data-filter-empty hidden>Ninguna entidad coincide con la búsqueda o los filtros seleccionados.</p>
+    <p class="note">
+      ¿Quiere ver solo las que tienen sus datos? Márquelas en <a href={ROUTES.myEntities}>Mis entidades</a>.
+    </p>
   </section>
 </BaseLayout>

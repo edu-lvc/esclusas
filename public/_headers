@@ -14,6 +14,10 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   ! Speculation-Rules
 
+# Prefetching on hover would tell the server which entities the visitor marked.
+/mis-entidades/
+  ! Speculation-Rules
+
 /robots.txt
   ! Speculation-Rules
 

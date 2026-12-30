@@ -84,7 +84,7 @@ const DATO_TEXT = {
   por_confirmar: 'Alcance por confirmar',
 };
 
-const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/', '/que-hacer/', '/sectores/', '/para-entidades/'];
+const STATIC_ROUTES = ['/', '/incidentes/', '/entidades/', '/declaracion/', '/criterios/', '/datos/', '/que-hacer/', '/sectores/', '/para-entidades/', '/mis-entidades/'];
 const MAIN_SECTIONS = ['/incidentes/', '/entidades/', '/que-hacer/', '/datos/', '/criterios/', '/declaracion/'];
 // The registers of other countries: brechas.es and the ones it lists. Each one shows its flag.
 const SISTER_REGISTERS = [
@@ -97,7 +97,7 @@ const SISTER_REGISTERS = [
   'https://datenlecks.ch/',
   'https://brechasuy.com/',
 ];
-const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/para-entidades/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
+const FOOTER_LINKS = ['/datos/', '/declaracion/', '/criterios/', '/que-hacer/', '/sectores/', '/para-entidades/', '/mis-entidades/', '/rss.xml', '/actualizaciones.xml', REPO_URL, ...SISTER_REGISTERS];
 const DATA_FILES = ['/datos/incidentes.json', '/datos/incidentes.csv', '/rss.xml', '/actualizaciones.xml'];
 const HOME_LATEST_LIMIT = 5;
 
@@ -406,7 +406,9 @@ test('the built site serves every static route without JavaScript, under a stric
         assert.equal(response.status, 200, route);
         assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8', route);
         assert.equal(response.headers.get('access-control-allow-origin'), null, `${route}: unexpected CORS header`);
-        assert.equal(response.headers.get('speculation-rules'), '"/speculation-rules.json"', `${route}: expected Speculation-Rules header`);
+        // /mis-entidades/ omits it: prefetching would reveal the marked entities.
+        const speculationRules = route === '/mis-entidades/' ? null : '"/speculation-rules.json"';
+        assert.equal(response.headers.get('speculation-rules'), speculationRules, `${route}: Speculation-Rules header`);
         assertSecurityHeaders(response, route);
 
         assert.match(html, /^<!DOCTYPE html><html lang="es-PA">/, route);
@@ -555,7 +557,7 @@ test('the built site serves every static route without JavaScript, under a stric
       for (const route of ['/', '/incidentes/', '/entidades/', '/datos/', '/sectores/']) {
         assert.equal(entries.get(`${SITE}${route}`), isoStamp(oracle.actualizado), `${route}: sitemap lastmod`);
       }
-      for (const route of ['/criterios/', '/declaracion/', '/que-hacer/', '/para-entidades/']) {
+      for (const route of ['/criterios/', '/declaracion/', '/que-hacer/', '/para-entidades/', '/mis-entidades/']) {
         assert.equal(entries.get(`${SITE}${route}`), undefined, `${route}: static page must omit sitemap lastmod`);
       }
       for (const incidente of oracle.incidentes) {
@@ -2055,6 +2057,78 @@ test('the built site serves every static route without JavaScript, under a stric
         ),
       ]);
       await uiContext.close();
+    });
+
+    await t.test('/mis-entidades/ shows only the incidents of the marked entities and keeps the list in the browser', async () => {
+      const own = await browser.newContext();
+      const mine = await own.newPage();
+      const requests = [];
+      const shownIds = () => mine.locator('[data-incident-row]:visible').evaluateAll((rows) => rows.map((row) => row.dataset.id));
+      const stored = () => mine.evaluate(() => localStorage.getItem('esclusas-mis-entidades'));
+      const idsOf = (entityId) => oracle.incidentes.filter(({ entidad_id }) => entidad_id === entityId).map(({ id }) => id);
+
+      await open(mine, '/mis-entidades/');
+      const status = mine.locator('[data-my-status]');
+      const clear = mine.locator('[data-my-clear]');
+      assert.equal(await status.textContent(), 'Aún no ha marcado ninguna entidad.');
+      assert.deepEqual(await shownIds(), []);
+      assert.equal(await mine.locator('[data-my-exposed]').isVisible(), false);
+      assert.equal(await clear.isDisabled(), true);
+
+      mine.on('request', (request) => requests.push(request.url()));
+      const entityId = oracle.incidentes[0].entidad_id;
+      const box = mine.locator(`[data-my-entity][value="${entityId}"]`);
+      await box.check();
+      assert.deepEqual(sorted(await shownIds()), sorted(idsOf(entityId)), 'Expected only the incidents of the marked entity');
+      assert.match(await status.textContent(), /^1 entidad marcada, /);
+      assert.equal(await stored(), JSON.stringify([entityId]));
+
+      // Refuted incidents stay listed, but add no exposed data.
+      const refuted = oracle.incidentes.filter(({ estado }) => estado === 'desmentido');
+      for (const { id, entidad_id } of oracle.incidentes) {
+        await mine.locator(`[data-my-entity][value="${entidad_id}"]`).check();
+        assert.ok((await shownIds()).includes(id), `${id}: expected the incident once its entity is marked`);
+      }
+      assert.equal((await shownIds()).length, oracle.incidentes.length);
+      const expected = new Set(
+        oracle.incidentes.filter((incidente) => !refuted.includes(incidente)).flatMap(({ datos_expuestos }) => datos_expuestos),
+      );
+      assert.deepEqual(
+        sorted(await mine.locator('[data-category]:visible').evaluateAll((items) => items.map((item) => item.dataset.category))),
+        sorted([...expected]),
+      );
+      // A lazy logo would load once its row scrolls into view, and a hovered link could be prefetched.
+      await mine.locator('[data-incident-row]').last().scrollIntoViewIfNeeded();
+      await mine.locator('[data-incident-row] a').last().hover();
+      await mine.waitForTimeout(500);
+      assert.equal(await mine.locator('[data-my-results] img[loading="lazy"]').count(), 0);
+      assert.deepEqual(requests, [], 'Marking entities must not make any request');
+      const { violations } = await new AxeBuilder({ page: mine }).withTags(WCAG_TAGS).analyze();
+      assert.deepEqual(violations.map(({ id }) => id), [], 'axe with every entity marked');
+
+      await mine.reload({ waitUntil: 'load' });
+      assert.equal(await box.isChecked(), true, 'The list must survive a reload');
+      assert.equal((await shownIds()).length, oracle.incidentes.length);
+
+      await clear.click();
+      assert.equal(await stored(), null, 'Clearing the list must remove it from storage');
+      assert.deepEqual(await shownIds(), []);
+      assert.equal(await mine.evaluate(() => document.activeElement?.hasAttribute('data-my-entity')), true);
+
+      // Damaged or unknown stored values are ignored.
+      for (const value of ['{', '{"a":1}', '["no-existe", 7]']) {
+        await mine.evaluate((text) => localStorage.setItem('esclusas-mis-entidades', text), value);
+        await mine.reload({ waitUntil: 'load' });
+        assert.equal(await status.textContent(), 'Aún no ha marcado ninguna entidad.', `Stored value ${value}`);
+      }
+      await own.close();
+
+      const plain = await browser.newContext({ javaScriptEnabled: false });
+      const plainPage = await plain.newPage();
+      await open(plainPage, '/mis-entidades/');
+      assert.equal(await plainPage.locator('[data-my-entities]').isVisible(), false, 'Without JavaScript the controls must stay hidden');
+      assert.equal(await plainPage.locator('main noscript a[href="/entidades/"]').isVisible(), true);
+      await plain.close();
     });
 
     await t.test('the home charts explain each year on hover and focus, fit a small phone, and pass axe in both themes', async () => {

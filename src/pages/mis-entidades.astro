@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import IncidentList from '../components/IncidentList.astro';
+import { loadValidatedCatalog } from '../lib/catalog';
+import { buildJsonExport, plainRecords } from '../lib/export';
+import { capitalize, DATOS_EXPUESTOS_LABELS } from '../lib/labels';
+import { guideUrl, ROUTES } from '../lib/routes';
+import { EXPOSED_DATA_CATEGORIES } from '../lib/schemas';
+
+const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
+const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
+const byEntity = Map.groupBy(catalog.incidentes, ({ entidad }) => entidad.id);
+
+const choices = entidades
+  .map((entidad) => {
+    const history = byEntity.get(entidad.id) ?? [];
+    // A refuted incident stays in the list of incidents, but it exposed no data.
+    const exposed = history.filter(({ estado }) => estado !== 'desmentido').flatMap(({ datos_expuestos }) => datos_expuestos);
+    return { entidad, incidents: history.map(({ id }) => id), exposed: [...new Set(exposed)] };
+  })
+  .sort((a, b) => a.entidad.nombre.localeCompare(b.entidad.nombre, 'es'));
+
+const usedCategories = EXPOSED_DATA_CATEGORIES.filter((category) => choices.some(({ exposed }) => exposed.includes(category)));
+---
+
+<BaseLayout
+  title="Mis entidades"
+  description="Marque las entidades que tienen sus datos y vea sus incidentes documentados y qué hacer. La lista se guarda solo en su navegador."
+>
+  <h1>Mis entidades</h1>
+  <p class="lead">
+    Marque su banco, su clínica o las instituciones donde hizo trámites. Verá sus incidentes documentados y qué hacer según el
+    dato expuesto.
+  </p>
+  <p class="note">
+    La lista se guarda solo en este navegador y no se envía a Esclusas. Quien use este mismo navegador podrá verla.
+  </p>
+
+  <noscript>
+    <p>
+      Esta página necesita JavaScript. Sin él, puede buscar cada entidad en el{' '}
+      <a href={ROUTES.entities}>directorio de entidades</a>.
+    </p>
+  </noscript>
+
+  {
+    choices.length === 0 ? (
+      <p class="empty">Aún no hay entidades registradas.</p>
+    ) : (
+      <div data-my-entities>
+        <section class="section">
+          <h2 id="elegir-entidades">Elija las entidades</h2>
+          <ul class="choices" role="list" aria-labelledby="elegir-entidades">
+            {choices.map(({ entidad, incidents, exposed }) => (
+              <li>
+                <label class="choice">
+                  <input
+                    type="checkbox"
+                    value={entidad.id}
+                    autocomplete="off"
+                    data-my-entity
+                    data-incidents={incidents.join(' ')}
+                    data-exposed={exposed.join(' ')}
+                  />
+                  <span>
+                    {entidad.nombre}
+                    {entidad.siglas && <span class="choice-short">{' '}({entidad.siglas})</span>}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div class="choice-bar">
+            <p role="status" data-my-status />
+            <button type="button" data-my-clear disabled>Borrar mi lista</button>
+          </div>
+        </section>
+
+        <section class="section" data-my-exposed hidden>
+          <h2>Qué hacer según el dato</h2>
+          <p>
+            Estos datos figuran en los incidentes de sus entidades. Eso no confirma que los suyos estén entre ellos: pregunte a
+            la entidad.
+          </p>
+          <ul>
+            {usedCategories.map((category) => (
+              <li data-category={category}>
+                <a href={guideUrl(category)}>{capitalize(DATOS_EXPUESTOS_LABELS[category])}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="section" data-my-results hidden>
+          <h2>Incidentes de sus entidades</h2>
+          {/* Lazy logos would load when a row appears, and tell the server which entities the visitor marked. */}
+          <IncidentList
+            incidentes={catalog.incidentes}
+            emptyMessage="Aún no hay incidentes documentados."
+            logoLoading="eager"
+          />
+        </section>
+
+        <p class="note choice-note">
+          Que una entidad no tenga incidentes aquí no significa que no haya sufrido ninguno. Para enterarse de los nuevos, siga
+          el <a href={ROUTES.rss}>canal RSS</a>.
+        </p>
+      </div>
+    )
+  }
+</BaseLayout>
+
+<script>
+  import '../scripts/my-entities';
+</script>
+
+<style>
+  @layer reset, base, layout, components, utilities;
+
+  @layer components {
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+      gap: 0.25rem 1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .choice {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.625rem;
+      padding: 0.625rem;
+      border-radius: 0.5rem;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+
+    .choice:hover,
+    .choice:has(input:checked) {
+      background: var(--band);
+    }
+
+    .choice input {
+      flex: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0.125rem 0 0;
+      accent-color: var(--navy);
+    }
+
+    .choice-short {
+      color: var(--ink-soft);
+    }
+
+    .choice-note {
+      margin-block-start: 2rem;
+    }
+
+    .choice-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+      margin-block-start: 1.25rem;
+    }
+
+    .choice-bar p {
+      margin: 0;
+    }
+
+    .choice-bar button {
+      min-block-size: 2.25rem;
+      padding-inline: 0.875rem;
+      border: 1px solid var(--border-control);
+      border-radius: 0.5rem;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+
+    .choice-bar button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    @media (pointer: coarse) {
+      .choice-bar button {
+        min-block-size: 2.75rem;
+      }
+    }
+  }
+</style>
