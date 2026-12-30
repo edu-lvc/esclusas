@@ -11,17 +11,19 @@ interface Props {
   size: number;
   /** Draws the mark stroke by stroke when the page loads. */
   draw?: boolean;
+  /** Where the leak ends, in units of the 72-unit drawing. A larger value lets it run off the page. */
+  leakEnd?: number;
   class?: string;
 }
 
-const { size, draw = false, class: className } = Astro.props;
+const { size, draw = false, leakEnd = 67, class: className } = Astro.props;
 ---
 
 <svg class:list={['brand-mark', { draw }, className]} viewBox="0 0 72 72" width={size} height={size} aria-hidden="true">
   <path pathLength="1" d="M58 6H15.25L5.5 36L15.25 66H58"></path>
   <path pathLength="1" d="M58 14H21.25L14.1 36L21.25 58H58"></path>
   <path pathLength="1" class="water" d="M58 22H27.25L22.7 36L27.25 50H58"></path>
-  <path pathLength="1" class="leak" d="M37 36H67"></path>
+  <path pathLength="1" class="leak" d={`M37 36H${leakEnd}`}></path>
 </svg>
 
 <style>

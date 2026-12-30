@@ -15,6 +15,16 @@ const LATEST_LIMIT = 5;
 // Highest risk first: the most recent entities would repeat the incidents listed above them.
 const ENTITY_LIMIT = 6;
 
+/**
+ * The ground of the hero: the search sits inside a lock chamber seen from above. On each side, the
+ * three walls of the brand mark close as mitre gates, at the same 18 degrees. In pixels from the center.
+ */
+const GATE_REACH = 320;
+const LOCK_GATES = [500, 564, 628].flatMap((tip) => {
+  const end = Math.round(tip - GATE_REACH * Math.tan(Math.PI / 10));
+  return [-1, 1].map((side) => `M${side * end} ${-GATE_REACH}L${side * tip} 0L${side * end} ${GATE_REACH}`);
+});
+
 const { entidades, incidentes } = plainRecords(await loadValidatedCatalog());
 const catalog = buildJsonExport(entidades, incidentes, { site: Astro.site });
 const customLogos = getCustomLogoMap(entidades);
@@ -28,7 +38,12 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
   wide
 >
   <section class="search-hero">
-    <div class="hero-brand">
+    <div class="hero-water">
+      <svg class="hero-lock" viewBox="-1 -1 2 2" width="2" height="2" aria-hidden="true">
+        {LOCK_GATES.map((d) => <path d={d} />)}
+      </svg>
+    </div>
+    <div class="hero-brand canal">
       <BrandMark class="hero-mark" size={76} draw />
       <h1 class="hero-title">Esclusas</h1>
       <p class="hero-sub">Filtraciones de datos en Panamá</p>
@@ -59,8 +74,8 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
             placeholder="Buscar entidad o incidente"
             data-search-input
           />
-          <button type="submit" class="search-submit" aria-label="Ir al primer resultado" data-search-submit hidden>
-            Ir
+          <button type="submit" class="search-submit" aria-label="Abrir ficha del primer resultado" data-search-submit hidden>
+            Abrir ficha
           </button>
           <kbd class="search-kbd" aria-hidden="true" data-search-kbd>/</kbd>
         </div>
@@ -193,24 +208,47 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
   @layer reset, base, layout, components, utilities;
 
   @layer components {
-    /* Home: centered search-engine hero, then the clean table below. */
+    /* Home: centered search-engine hero over deep water, then the clean table below. */
     .search-hero {
-      max-inline-size: 40rem;
-      margin-inline: auto;
-      padding-block: clamp(3rem, 10svh, 6.5rem) clamp(3rem, 8svh, 5.5rem);
+      position: relative;
+      margin-block: -2rem 2.25rem;
+      padding-block: calc(2rem + clamp(3rem, 10svh, 6.5rem)) clamp(3rem, 8svh, 5.5rem);
       text-align: center;
     }
 
+    /*
+     * The water reaches both edges of the window from inside the frame: an outset paints without adding a
+     * scrollbar. It is a layer of its own because it cuts the gates, and the search results must leave the hero.
+     */
+    .hero-water {
+      position: absolute;
+      inset: 0;
+      border-image: linear-gradient(var(--canal), var(--canal)) fill 0 / 0 / 0 100vmax;
+      clip-path: inset(0 -100vmax);
+    }
+
+    .hero-lock {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      overflow: visible;
+      fill: none;
+      stroke: var(--canal-line);
+      stroke-width: 30;
+      stroke-linejoin: round;
+    }
+
     .hero-brand {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
+      inline-size: fit-content;
+      margin-inline: auto;
     }
 
     .hero-title {
       margin-block-start: 0.75rem;
-      color: var(--navy);
-      font-family: var(--font-ui);
       font-size: clamp(2.125rem, 1.75rem + 1.5vw, 2.75rem);
       font-weight: 700;
       line-height: 1.08;
@@ -240,7 +278,6 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
       border: 1px solid var(--border-control);
       border-radius: 999px;
       background: var(--paper);
-      box-shadow: 0 2px 10px var(--shadow-sm);
       transition: border-color 0.15s ease;
     }
 
@@ -250,11 +287,10 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
       }
     }
 
+    /* The blue of the water: the ring falls outside the field, on the hero. */
     .search-field:focus-within {
-      border-color: var(--blue);
-      outline: 2px solid var(--blue);
+      outline: 3px solid #8fcdfb;
       outline-offset: 2px;
-      box-shadow: 0 0 0 3px var(--focus-halo);
     }
 
     .search-icon {
@@ -480,13 +516,10 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
     }
 
     /* Home sections */
-    .home-section {
-      padding-block-start: 2.25rem;
-      border-block-start: 1px solid var(--rule);
-    }
-
     .home-section + .home-section {
       margin-block-start: 3rem;
+      padding-block-start: 2.25rem;
+      border-block-start: 1px solid var(--rule);
     }
 
     .section-link {
@@ -521,6 +554,10 @@ const homeJsonLd = buildHomeJsonLd(Astro.site);
     }
 
     @media (forced-colors: active) {
+      .hero-water {
+        display: none;
+      }
+
       .search-field:focus-within {
         outline: 2px solid Highlight;
       }

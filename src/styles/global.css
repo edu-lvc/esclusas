@@ -64,7 +64,8 @@
   --wash: light-dark(#f1f5f9, #18233a);
   --tint: light-dark(#eef4fa, #142642);
   --tint-strong: light-dark(#eef3fb, #172b4d);
-  --header-bg: light-dark(rgba(255, 255, 255, 0.94), rgba(11, 17, 32, 0.92));
+  --canal: light-dark(#072357, #0a1d45);
+  --canal-line: light-dark(#12357a, #12295a);
   --logo-plate: #ffffff;
 
   --ink: light-dark(#0f172a, #f1f5f9);
@@ -103,7 +104,6 @@
   --risk-bajo-border: light-dark(#c4ddf2, #25527a);
   --gauge-empty: light-dark(#dce4f0, #2a3954);
 
-  --shadow-sm: light-dark(rgba(7, 35, 87, 0.04), rgba(0, 0, 0, 0.25));
   --shadow-md: light-dark(rgba(7, 35, 87, 0.1), rgba(0, 0, 0, 0.42));
   --shadow-lg: light-dark(rgba(7, 35, 87, 0.18), rgba(0, 0, 0, 0.55));
   --scroll-shadow: light-dark(rgba(7, 35, 87, 0.14), rgba(0, 0, 0, 0.5));
@@ -296,6 +296,26 @@
 }
 
 @layer components {
+  /*
+   * Deep water: the header, the opening of the home page and the footer. It is dark in both
+   * themes, so it sets its own ink. The tokens are repeated here because the build resolves
+   * light-dark() on :root, where a nested color-scheme cannot reach it.
+   */
+  .canal {
+    --ink: #f1f5f9;
+    --ink-soft: #c7d5ea;
+    --navy: #ffffff;
+    --blue: #8fcdfb;
+    --crimson: #ff4f66;
+    --rule: rgba(255, 255, 255, 0.16);
+    --border-control: #8ea6cb;
+    --wash: rgba(255, 255, 255, 0.1);
+    --tint-strong: #2c5296;
+
+    background: var(--canal);
+    color: var(--ink);
+  }
+
   /* Shared editorial and reading-column primitives */
 
   .lead {
@@ -606,6 +626,17 @@
     color-scheme: light;
   }
 
+  /* Browsers leave out backgrounds: without the water, its light ink would vanish on the paper. */
+  .canal {
+    --ink: #0f172a;
+    --ink-soft: #475569;
+    --navy: #072357;
+
+    background: none;
+  }
+
+  .hero-water,
+  .footer-water,
   .site-header,
   .site-footer nav,
   .page-index,

@@ -685,6 +685,25 @@ test('the built site serves every static route without JavaScript, under a stric
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: 'load' });
       assert.equal(response.status(), 200, path);
     };
+    /** Contrast of a color of each match against the deep water of the header, the hero, and the footer. WCAG 1.4.11 asks for 3. */
+    const contrastsOnWater = (page, selector, property) =>
+      page.evaluate(
+        ([target, name]) => {
+          const luminance = (color) => {
+            const [r, g, b] = color
+              .match(/[\d.]+/g)
+              .map((channel) => channel / 255)
+              .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const water = luminance(getComputedStyle(document.querySelector('.site-header')).backgroundColor);
+          return [...document.querySelectorAll(target)].map((element) => {
+            const ink = luminance(getComputedStyle(element)[name]);
+            return (Math.max(ink, water) + 0.05) / (Math.min(ink, water) + 0.05);
+          });
+        },
+        [selector, property],
+      );
     /** Addresses of the entries that a page lists, in order. */
     const listedIncidents = (page) => hrefsOf(page.locator('main article :is(h2, h3) a'));
 
@@ -1244,12 +1263,13 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.equal(await searchPanel.isVisible(), false, 'Search dropdown starts hidden');
 
       await searchInput.focus();
-      const searchFocusOutline = await strict.locator('.search-field').evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { style: style.outlineStyle, color: style.outlineColor };
-      });
-      assert.equal(searchFocusOutline.style, 'solid', 'Focused .search-field must show a solid outline');
-      assert.equal(searchFocusOutline.color, 'rgb(0, 82, 147)', 'Focused .search-field outline must use high-contrast --blue');
+      assert.equal(
+        await strict.locator('.search-field').evaluate((el) => getComputedStyle(el).outlineStyle),
+        'solid',
+        'Focused .search-field must show a solid outline',
+      );
+      const [focusContrast] = await contrastsOnWater(strict, '.search-field', 'outlineColor');
+      assert.ok(focusContrast >= 3, `Focused .search-field outline has a contrast of ${focusContrast.toFixed(2)}`);
 
       await searchInput.fill('tramites');
       await searchPanel.waitFor({ state: 'visible' });
@@ -1604,7 +1624,7 @@ test('the built site serves every static route without JavaScript, under a stric
         '/datos/: copy button must copy the exact CC BY 4.0 attribution line',
       );
 
-      // Header theme toggle: follows system scheme by default, overrides on click, persists across navigation/reload, and recolors the brand mark.
+      // Header theme toggle: follows system scheme by default, overrides on click, persists across navigation/reload, and keeps the brand marks visible.
       await open(strict, '/');
       const lightToggle = strict.locator('[data-theme-toggle]');
       assert.equal(await lightToggle.isVisible(), true, 'Theme toggle must be visible with JavaScript');
@@ -1629,6 +1649,12 @@ test('the built site serves every static route without JavaScript, under a stric
             firstSection: rect('.section-title'),
           };
         });
+      const assertMarksVisible = async (targetPage, state) => {
+        const ratios = await contrastsOnWater(targetPage, '.brand svg path, .hero-mark path', 'stroke');
+        assert.equal(ratios.length, 8, `${state}: strokes of the header mark and the hero mark`);
+        for (const ratio of ratios) assert.ok(ratio >= 3, `${state}: a brand stroke has a contrast of ${ratio.toFixed(2)}`);
+      };
+      await assertMarksVisible(strict, 'Light OS default');
       const layoutBeforeToggle = await measureLayout(strict);
 
       await lightToggle.click();
@@ -1645,16 +1671,7 @@ test('the built site serves every static route without JavaScript, under a stric
         'rgb(11, 17, 32)',
         'Dark override must switch page background to dark token',
       );
-      assert.equal(
-        await strict.evaluate(() => getComputedStyle(document.querySelector('.brand svg path')).stroke),
-        'rgb(226, 232, 240)',
-        'Dark override must draw the header brand mark in the light ink',
-      );
-      assert.equal(
-        await strict.evaluate(() => getComputedStyle(document.querySelector('.hero-mark path')).stroke),
-        'rgb(226, 232, 240)',
-        'Dark override must draw the home hero mark in the light ink',
-      );
+      await assertMarksVisible(strict, 'Dark override');
 
       // Persisted dark override survives cross-page navigation and reload.
       await open(strict, '/criterios/');
@@ -1672,7 +1689,7 @@ test('the built site serves every static route without JavaScript, under a stric
       assert.equal(await strict.evaluate(() => localStorage.getItem('esclusas-theme')), 'light');
       await strict.evaluate(() => localStorage.removeItem('esclusas-theme'));
 
-      // Dark OS preference can also be overridden to light mode, which also recolors the brand mark.
+      // Dark OS preference can also be overridden to light mode, which also keeps the brand marks visible.
       const darkOverrideContext = await browser.newContext({ colorScheme: 'dark' });
       const darkOverridePage = await darkOverrideContext.newPage();
       await open(darkOverridePage, '/');
@@ -1690,16 +1707,7 @@ test('the built site serves every static route without JavaScript, under a stric
         'rgb(255, 255, 255)',
         'Light override on dark OS must render light background',
       );
-      assert.equal(
-        await darkOverridePage.evaluate(() => getComputedStyle(document.querySelector('.brand svg path')).stroke),
-        'rgb(7, 35, 87)',
-        'Light override on dark OS must draw the header brand mark in navy',
-      );
-      assert.equal(
-        await darkOverridePage.evaluate(() => getComputedStyle(document.querySelector('.hero-mark path')).stroke),
-        'rgb(7, 35, 87)',
-        'Light override on dark OS must draw the home hero mark in navy',
-      );
+      await assertMarksVisible(darkOverridePage, 'Light override on dark OS');
       await darkOverridePage.reload({ waitUntil: 'load' });
       assert.equal(await darkOverridePage.locator('html').getAttribute('data-theme'), 'light', 'Light override must persist after reload');
       assert.equal(
